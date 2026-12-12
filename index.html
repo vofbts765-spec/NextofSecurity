@@ -93,6 +93,80 @@
       .dialog,.dialog.wide{max-height:calc(100dvh - 12px)}
     }
 
+  
+    /* Mobile two-section navigation and My Space. Desktop layout remains unchanged. */
+    #mySpaceView[hidden]{display:none!important}
+    .my-space-view{display:none}
+    .mobile-bottom-nav{display:none}
+    .space-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .space-kicker{display:block;color:var(--accent);font-size:9px;font-weight:850;letter-spacing:2px;margin-bottom:7px}
+    .space-header h1{font-size:22px;letter-spacing:-.6px;margin:0 0 5px}
+    .space-header p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+    .space-secure-pill{font-size:9px;color:var(--good);border:1px solid rgba(59,201,154,.22);background:rgba(59,201,154,.08);padding:7px 9px;border-radius:99px;white-space:nowrap}
+    .space-account-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:var(--shadow)}
+    .space-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:14px}
+    .space-account-meta{min-width:0;display:grid;gap:4px}
+    .space-account-meta b{font-size:13px;overflow-wrap:anywhere}
+    .space-account-meta small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+    .space-panel{padding:15px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:var(--shadow)}
+    .space-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .space-panel-heading h2,.space-settings-copy h2{font-size:14px;margin:0 0 4px}
+    .space-panel-heading p,.space-settings-copy p{font-size:10px;line-height:1.5;color:var(--muted);margin:0}
+    .space-text-btn{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--accent2);font-size:10px;font-weight:750;padding:8px 10px;white-space:nowrap}
+    .visited-rooms-list{display:grid;gap:8px}
+    .visited-room-item{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text)}
+    .visited-room-item:hover{border-color:var(--accent)}
+    .visited-room-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(240,184,91,.12);color:var(--accent);flex:0 0 34px}
+    .visited-room-meta{min-width:0;display:grid;gap:3px;flex:1}
+    .visited-room-meta b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .visited-room-meta small{font-size:9px;color:var(--muted)}
+    .visited-room-arrow{color:var(--muted);font-size:17px}
+    .developer-panel p{font-size:11px;line-height:1.75;color:var(--muted);margin:0 0 9px}
+    .developer-panel p strong{color:var(--text)}
+    .developer-panel .developer-signoff{font-size:9px;color:var(--accent2);margin:10px 0 0}
+    .space-settings-card{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--panel)}
+    .space-settings-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(240,184,91,.13);color:var(--accent);font-size:18px;flex:0 0 38px}
+    .space-settings-copy{min-width:0;flex:1}
+    .space-settings-card .primary{padding:9px 12px;font-size:10px}
+    .space-footer{font-size:9px;line-height:1.6;color:var(--muted);padding:0 3px;margin:0}
+    @media(max-width:850px){
+      .shell{width:100%;height:100dvh;min-height:100dvh;padding:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 68px;gap:0;overflow:hidden}
+      .sidebar{grid-row:1;position:relative;z-index:3;display:flex;flex-direction:column;width:100%;padding:9px 13px;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;gap:10px;background:var(--panel)}
+      .sidebar .brand{padding:0 0 2px;border:0}
+      .sidebar .user-card,.sidebar .side-actions,.sidebar .nav-list,.sidebar .section-label,.sidebar .room-search,.sidebar .room-list,.sidebar .side-footer{display:none}
+      .sidebar.mobile-open{position:fixed;top:0;left:0;right:0;max-height:86dvh;overflow-y:auto;z-index:40;padding:13px 14px 16px;border:1px solid var(--line);border-radius:0 0 20px 20px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+      .sidebar.mobile-open .user-card{display:flex}
+      .sidebar.mobile-open .side-actions{display:grid}
+      .sidebar.mobile-open .nav-list{display:grid}
+      .sidebar.mobile-open .section-label{display:block}
+      .sidebar.mobile-open .room-search{display:block}
+      .sidebar.mobile-open .room-list{display:grid;max-height:30dvh;overflow:auto}
+      .sidebar.mobile-open .side-footer{display:block}
+      .workspace{grid-row:2;grid-column:1;display:flex;min-width:0;width:100%;height:auto;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+      .workspace.mobile-tab-hidden{display:none!important}
+      .topbar{padding:12px 13px;min-height:58px}
+      .topbar .room-heading h1{font-size:15px}
+      .topbar .room-heading p{font-size:10px}
+      .messages{min-height:0;overflow-y:auto;padding:13px}
+      .composer-wrap{padding:9px 10px 11px}
+      .my-space-view:not([hidden]){grid-row:2;grid-column:1;display:flex;min-height:0;overflow-y:auto;flex-direction:column;gap:13px;padding:17px 14px 18px;background:transparent}
+      .mobile-bottom-nav{grid-row:3;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px;padding:7px 12px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel);width:100%;height:68px;z-index:10}
+      .mobile-tab{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:9px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--muted);font-size:11px;font-weight:800}
+      .mobile-tab-icon{font-size:16px}
+      .mobile-tab.active{background:var(--panel2);border-color:var(--line);color:var(--accent2)}
+      .mobile-menu{display:inline-flex}
+    }
+    @media(max-width:460px){
+      .space-header{align-items:flex-start}
+      .space-header h1{font-size:20px}
+      .space-secure-pill{font-size:8px;padding:6px 7px}
+      .space-panel,.space-account-card,.space-settings-card{border-radius:14px;padding:12px}
+      .space-settings-card{gap:8px}
+      .space-settings-card .primary{padding:8px 10px}
+      .visited-room-item{padding:10px}
+      .composer-wrap .notice{font-size:9px}
+    }
+
   </style>
 </head>
 <body data-theme="dark">
@@ -106,11 +180,77 @@
       <div class="section-label">Groups</div><div class="room-search"><input id="roomSearchInput" type="search" maxlength="80" placeholder="Search groups or keywords…" aria-label="Search groups"><small>Search by group name or keywords</small></div><div class="room-list" id="roomList"><div class="notice">No rooms loaded.</div></div>
       <div class="side-footer">ALFAChat uses Firebase Authentication and private Realtime Database rules. Never share your sign-in or verification links.</div>
     </aside>
-    <main class="workspace">
+    <main class="workspace" id="workspace">
       <header class="topbar"><div class="room-heading"><h1 id="currentTitle">World chat</h1><p id="currentSubtitle">Messages visible to verified ALFAChat members</p></div><div class="top-actions"><span class="status-pill">● Secure session</span><button class="secondary hidden" id="membersBtn">Members</button><button class="danger hidden" id="clearRoomBtn" title="Delete this group permanently">Delete group</button></div></header>
       <section class="messages" id="messages"><div class="empty-state"><div class="empty-icon">✦</div><b>Welcome to ALFAChat</b><p>Your verified account is ready. Start a conversation or open a room.</p></div></section>
       <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this Spark project.</div></div>
     </main>
+
+    <!-- Mobile second section: visited rooms, developer information and account settings -->
+    <main class="my-space-view" id="mySpaceView" hidden>
+      <header class="space-header">
+        <div>
+          <span class="space-kicker">YOUR ALFACHAT</span>
+          <h1>Visited Rooms</h1>
+          <p>Your groups, account controls and platform information.</p>
+        </div>
+        <span class="space-secure-pill">● Secure account</span>
+      </header>
+
+      <section class="space-account-card">
+        <div class="avatar space-avatar" id="mySpaceAvatar">A</div>
+        <div class="space-account-meta">
+          <b id="mySpaceName">Account</b>
+          <small id="mySpaceEmail">Verified account</small>
+        </div>
+      </section>
+
+      <section class="space-panel">
+        <div class="space-panel-heading">
+          <div>
+            <h2>Visited Groups</h2>
+            <p>Groups you have successfully entered on this device.</p>
+          </div>
+          <button type="button" class="space-text-btn" id="browseGroupsBtn">Browse groups</button>
+        </div>
+        <div class="visited-rooms-list" id="visitedRoomsList">
+          <div class="notice">Your visited groups will appear here.</div>
+        </div>
+      </section>
+
+      <section class="space-panel developer-panel">
+        <div class="space-panel-heading">
+          <div>
+            <span class="space-kicker">ABOUT THE PLATFORM</span>
+            <h2>👨‍💻 About the Developer</h2>
+          </div>
+        </div>
+        <p><strong>Abdurrahman</strong> is the developer and creator of ALFAChat. The platform is built around private communication, password-protected groups, real-time messaging and practical account controls, with a focus on usability and responsible security.</p>
+        <p class="developer-signoff">Developed and maintained by Abdurrahman · ALFAChat</p>
+      </section>
+
+      <section class="space-settings-card">
+        <div class="space-settings-icon">⚙</div>
+        <div class="space-settings-copy">
+          <h2>Account Settings</h2>
+          <p>Manage your profile, password, email, theme, presence and notifications.</p>
+        </div>
+        <button type="button" class="primary" id="openSettingsFromSpace">Manage</button>
+      </section>
+
+      <p class="space-footer">Keep your password and private group credentials confidential. ALFAChat will never ask you to share them with another member.</p>
+    </main>
+
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile sections">
+      <button type="button" class="mobile-tab active" id="tabWorldBtn" aria-current="page">
+        <span class="mobile-tab-icon">🌐</span>
+        <span>World Chat</span>
+      </button>
+      <button type="button" class="mobile-tab" id="tabVisitedBtn" aria-current="false">
+        <span class="mobile-tab-icon">🔒</span>
+        <span>Visited Rooms</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Authentication -->
@@ -313,7 +453,7 @@
   async function saveSettingsPatch(patch){if(!currentUser)throw new Error('Sign in first.');profile.settings={...(profile.settings||{}),...patch};await db.ref(paths.profiles+'/'+currentUser.uid+'/settings').update(patch);}
   function setPresence(){if(!currentUser)return;const ref=db.ref(paths.presence+'/'+currentUser.uid);if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}if(profile?.settings?.presenceVisible===false){ref.remove().catch(()=>{});return;}presenceConnectionRef=db.ref('.info/connected');presenceConnectionRef.on('value',snap=>{if(snap.val()===true&&currentUser){ref.onDisconnect().remove();ref.set({displayName:profile.displayName||currentUser.displayName||'Member',lastChanged:firebase.database.ServerValue.TIMESTAMP});}});}
 
-  function listenDirectory(){if(roomDirectoryRef)roomDirectoryRef.off();roomDirectoryRef=db.ref(paths.directory);roomDirectoryRef.on('value',snap=>{roomDirectory=snap.val()||{};renderRooms();});}
+  function listenDirectory(){if(roomDirectoryRef)roomDirectoryRef.off();roomDirectoryRef=db.ref(paths.directory);roomDirectoryRef.on('value',snap=>{roomDirectory=snap.val()||{};renderRooms();renderVisitedRooms();});}
   function renderRooms(){
     const list=$('roomList'); if(!list)return; list.innerHTML='';
     const query=String($('roomSearchInput')?.value||'').trim().toLowerCase();
@@ -333,6 +473,55 @@
       button.addEventListener('click',()=>{joinRoom(id);$('sidebar').classList.remove('mobile-open');});
       list.appendChild(button);
     }
+  }
+
+
+  function visitedRoomsStorageKey(){return currentUser?'alfachat_visited_groups_v1_'+currentUser.uid:'';}
+  function readVisitedRoomIds(){
+    const key=visitedRoomsStorageKey();if(!key)return [];
+    try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter(x=>typeof x==='string').slice(0,40):[];}
+    catch(_){return [];}
+  }
+  function rememberVisitedRoom(id){
+    const key=visitedRoomsStorageKey();if(!key||!id)return;
+    const ids=[id,...readVisitedRoomIds().filter(x=>x!==id)].slice(0,40);
+    try{localStorage.setItem(key,JSON.stringify(ids));}catch(_){}
+    renderVisitedRooms();
+  }
+  function renderVisitedRooms(){
+    const list=$('visitedRoomsList');if(!list)return;
+    list.innerHTML='';
+    const ids=readVisitedRoomIds().filter(id=>!!roomDirectory[id]);
+    if(!ids.length){
+      const empty=document.createElement('div');empty.className='notice';
+      empty.textContent='No visited groups yet. Open a group from Browse groups and it will appear here.';
+      list.append(empty);return;
+    }
+    ids.forEach(id=>{
+      const room=roomDirectory[id];if(!room)return;
+      const button=document.createElement('button');button.type='button';button.className='visited-room-item';
+      const icon=document.createElement('span');icon.className='visited-room-icon';icon.textContent=room.isPrivate?'🔒':'#';
+      const meta=document.createElement('span');meta.className='visited-room-meta';
+      const title=document.createElement('b');title.textContent=room.name||id;
+      const detail=document.createElement('small');detail.textContent=(room.isPrivate?'Password-protected group':'Group')+' · Admin: '+(room.ownerName||'Member');
+      meta.append(title,detail);
+      const arrow=document.createElement('span');arrow.className='visited-room-arrow';arrow.textContent='›';
+      button.append(icon,meta,arrow);
+      button.addEventListener('click',()=>{switchMobileTab('chat');joinRoom(id);});
+      list.append(button);
+    });
+  }
+  function switchMobileTab(tab){
+    if(!window.matchMedia('(max-width: 850px)').matches)return;
+    const showSpace=tab==='space';
+    $('workspace').classList.toggle('mobile-tab-hidden',showSpace);
+    $('mySpaceView').hidden=!showSpace;
+    $('tabWorldBtn').classList.toggle('active',!showSpace);
+    $('tabVisitedBtn').classList.toggle('active',showSpace);
+    $('tabWorldBtn').setAttribute('aria-current',String(!showSpace));
+    $('tabVisitedBtn').setAttribute('aria-current',String(showSpace));
+    $('sidebar').classList.remove('mobile-open');
+    if(showSpace)renderVisitedRooms();
   }
   function stopRoomListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}}
   function openGlobalChat(){stopRoomListeners();currentRoom='global';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';$('membersBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');loadMessages(db.ref(paths.global));renderRooms();}
@@ -438,7 +627,7 @@
     }finally{button.disabled=false;}
   }
   async function enterRoom(id,room){
-    stopRoomListeners();currentRoom=id;
+    stopRoomListeners();currentRoom=id;rememberVisitedRoom(id);switchMobileTab('chat');
     $('currentTitle').textContent=room.name||id;
     $('currentSubtitle').textContent=(room.isPrivate?'Private group':'Password-protected group')+' · Admin: '+(room.ownerName||'Member');
     $('membersBtn').classList.remove('hidden');
@@ -506,13 +695,17 @@
   $('roomSearchInput').addEventListener('input',renderRooms);
   async function deleteMessage(id){if(!confirm('Delete this message?'))return;try{await activeMessageRef().child(id).remove();}catch(error){toast('Delete failed: '+friendlyError(error));}}
 
-  $('worldNav').addEventListener('click',()=>{openGlobalChat();$('worldNav').classList.add('active');$('roomsNav').classList.remove('active');$('sidebar').classList.remove('mobile-open');});$('roomsNav').addEventListener('click',()=>{$('roomsNav').classList.add('active');$('worldNav').classList.remove('active');$('sidebar').classList.add('mobile-open');$('roomSearchInput').focus();});
+  $('worldNav').addEventListener('click',()=>{openGlobalChat();$('worldNav').classList.add('active');$('roomsNav').classList.remove('active');$('sidebar').classList.remove('mobile-open');switchMobileTab('chat');});$('roomsNav').addEventListener('click',()=>{$('roomsNav').classList.add('active');$('worldNav').classList.remove('active');$('sidebar').classList.add('mobile-open');$('roomSearchInput').focus();});
   $('mobileMenuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('mobile-open'));
-
+  $('tabWorldBtn').addEventListener('click',()=>switchMobileTab('chat'));
+  $('tabVisitedBtn').addEventListener('click',()=>switchMobileTab('space'));
+  $('browseGroupsBtn').addEventListener('click',()=>{$('sidebar').classList.add('mobile-open');});
+  $('openSettingsFromSpace').addEventListener('click',openSettings);
+  window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width: 850px)').matches){$('workspace').classList.remove('mobile-tab-hidden');$('mySpaceView').hidden=true;}});
   $('settingsBtn').addEventListener('click',openSettings);$('closeSettingsBtn').addEventListener('click',closeSettings);$('closeSettingsBtn2').addEventListener('click',closeSettings);
   function openSettings(){$('settingsName').value=profile.displayName||currentUser.displayName||'';$('newEmail').value='';$('currentPassword').value='';$('newPassword').value='';$('emailCurrentPassword').value='';$('settingsMessage').textContent='';$('settingsOverlay').classList.remove('hidden');}
   function closeSettings(){$('settingsOverlay').classList.add('hidden');}
-  $('saveNameBtn').addEventListener('click',async()=>{try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');await currentUser.updateProfile({displayName:name});await db.ref(paths.profiles+'/'+currentUser.uid).update({displayName:name});profile.displayName=name;$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);setPresence();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name updated.';}catch(error){setError('settingsMessage',friendlyError(error));}});
+  $('saveNameBtn').addEventListener('click',async()=>{try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');await currentUser.updateProfile({displayName:name});await db.ref(paths.profiles+'/'+currentUser.uid).update({displayName:name});profile.displayName=name;$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);$('mySpaceName').textContent=name;$('mySpaceAvatar').textContent=initials(name);setPresence();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name updated.';}catch(error){setError('settingsMessage',friendlyError(error));}});
   $('themeSelect').addEventListener('change',async()=>{try{setTheme($('themeSelect').value);await saveSettingsPatch({theme:$('themeSelect').value});}catch(error){toast(friendlyError(error));}});
   $('presenceToggle').addEventListener('change',async()=>{try{await saveSettingsPatch({presenceVisible:$('presenceToggle').checked});profile.settings.presenceVisible=$('presenceToggle').checked;setPresence();toast('Presence setting saved.');}catch(error){toast(friendlyError(error));}});
   $('notificationsToggle').addEventListener('change',async()=>{try{if($('notificationsToggle').checked&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')$('notificationsToggle').checked=false;}await saveSettingsPatch({notifications:$('notificationsToggle').checked});toast('Notification preference saved.');}catch(error){toast(friendlyError(error));}});
