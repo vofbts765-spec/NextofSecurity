@@ -934,6 +934,7 @@
   let currentUser = "";
   let currentUid = "";
   let currentAuthUser = null;
+  let currentEmailVerified = false;
   let allExistingRooms = {};
   let pendingJoinRoomId = "";
   let authMode = "login";
@@ -1047,10 +1048,33 @@
     return `${minutes}:${String(seconds).padStart(2, "0")}`;
   }
 
+  // Always refresh both the Firebase user record and the ID token before
+  // deciding whether this account is verified. The ID token claim is what
+  // Realtime Database Rules evaluate (auth.token.email_verified).
+  async function readFreshVerificationState(user) {
+    if (!user) throw new Error("No signed-in Firebase account was found.");
+    await user.reload();
+    const activeUser = (auth.currentUser && auth.currentUser.uid === user.uid)
+      ? auth.currentUser : user;
+    const tokenResult = await activeUser.getIdTokenResult(true);
+    const userRecordVerified = activeUser.emailVerified === true;
+    const tokenClaimVerified = tokenResult?.claims?.email_verified === true;
+    const verified = userRecordVerified && tokenClaimVerified;
+    currentAuthUser = activeUser;
+    currentEmailVerified = verified;
+    return { user: activeUser, verified, userRecordVerified, tokenClaimVerified };
+  }
+
+  function isCurrentUserVerified(user = currentAuthUser) {
+    if (!user) return false;
+    if (currentAuthUser && user.uid === currentAuthUser.uid) return currentEmailVerified;
+    return user.emailVerified === true;
+  }
+
   function refreshVerificationRetryButton(user = currentAuthUser) {
     const button = document.getElementById("verificationRetryButton");
     if (!button) return;
-    button.hidden = !user || !!user.emailVerified;
+    button.hidden = !user || isCurrentUserVerified(user);
     if (button.hidden) return;
     const remaining = getVerificationCooldownMs(user);
     button.disabled = verificationEmailActionBusy || remaining > 0;
@@ -1060,7 +1084,7 @@
   }
 
   async function sendSparkEmailVerification(user) {
-    if (!user || user.emailVerified || verificationEmailActionBusy) return false;
+    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy) return false;
     const remaining = getVerificationCooldownMs(user);
     if (remaining > 0) {
       showVerificationGate(user, `Please wait ${formatVerificationWait(remaining)} before requesting another email. This local cooldown prevents repeated requests; Firebase may enforce a longer temporary limit.`, true);
@@ -1101,7 +1125,7 @@
   // Resend is manual and cooldown-protected. Firebase's own limit remains authoritative.
   async function retrySparkVerification() {
     const user = auth.currentUser || currentAuthUser;
-    if (!user || user.emailVerified || verificationEmailActionBusy) return;
+    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy) return;
     await sendSparkEmailVerification(user);
   }
 
@@ -1150,9 +1174,9 @@
   }
 
   function requireVerifiedUser() {
-    if (currentAuthUser?.emailVerified && currentUid && currentUser) return true;
-    if (currentAuthUser && !currentAuthUser.emailVerified) {
-      showVerificationGate(currentAuthUser, "Please verify your email first, then continue to ALFAChat.");
+    if (currentAuthUser && currentEmailVerified && currentUid && currentUser) return true;
+    if (currentAuthUser) {
+      showVerificationGate(currentAuthUser, "Firebase has not confirmed this account as verified yet. Use the email link, then press the check button again.");
     } else if (authModal) {
       authModal.style.display = "flex";
     }
@@ -1164,6 +1188,7 @@
       await auth.signOut();
       hideVerificationGate();
       currentAuthUser = null;
+      currentEmailVerified = false;
       currentUid = "";
       currentUser = "";
       if (authModal) authModal.style.display = "flex";
@@ -1173,19 +1198,27 @@
     }
   }
 
-  async function finishVerifiedLogin(user) {
-    await user.reload();
-    if (!user.emailVerified) {
+  async function finishVerifiedLogin(user, verificationState = null) {
+    const state = verificationState && verificationState.user?.uid === user.uid
+      ? verificationState
+      : await readFreshVerificationState(user);
+    user = state.user;
+    currentAuthUser = user;
+    currentEmailVerified = state.verified;
+    if (!state.verified) {
       currentUid = "";
       currentUser = "";
       const gate = document.getElementById("verificationGate");
-      const notice = "Your account is signed in but remains locked. Open the Firebase verification email sent when you created this account. This app does not send another email automatically.";
-      if (!gate || gate.style.display !== "flex") showVerificationGate(user, notice);
-      else currentAuthUser = user;
-      return;
+      const diagnostic = `Firebase status for ${user.email || "this account"}: User.emailVerified=${state.userRecordVerified ? "true" : "false"}; token email_verified=${state.tokenClaimVerified ? "true" : "false"}. Verify the same email address, then check again.`;
+      if (!gate || gate.style.display !== "flex") showVerificationGate(user, diagnostic);
+      else {
+        currentAuthUser = user;
+        setVerificationNotice(diagnostic, true);
+      }
+      refreshVerificationRetryButton(user);
+      return false;
     }
     clearVerificationCooldown(user);
-    await user.getIdToken(true);
     hideVerificationGate();
     const profileRef = db("users/" + user.uid);
     const profileSnap = await profileRef.once("value");
@@ -1241,10 +1274,19 @@
     }
   });
 
+  const emailVerifiedReturn = new URLSearchParams(window.location.search).get("emailVerified") === "1";
+  if (emailVerifiedReturn) {
+    try {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("emailVerified");
+      history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    } catch (_) {}
+  }
+
   auth.onAuthStateChanged(async user => {
     if (!user) {
       hideVerificationGate();
-      currentAuthUser = null; currentUid = ""; currentUser = "";
+      currentAuthUser = null; currentEmailVerified = false; currentUid = ""; currentUser = "";
       if (authModal) authModal.style.display = "flex";
       if (logoutBtn) logoutBtn.style.display = "none";
       return;
@@ -1262,12 +1304,12 @@
   let lastFocusVerificationCheck = 0;
   async function checkVerificationOnReturn() {
     const user = auth.currentUser;
-    if (!user || user.emailVerified || verificationCheckBusy) return;
+    if (!user || (currentEmailVerified && currentAuthUser?.uid === user.uid) || verificationCheckBusy) return;
     if (Date.now() - lastFocusVerificationCheck < 15000) return;
     lastFocusVerificationCheck = Date.now();
     try {
-      await user.reload();
-      if (user.emailVerified) await refreshEmailVerification();
+      const state = await readFreshVerificationState(user);
+      if (state.verified) await finishVerifiedLogin(state.user, state);
     } catch (error) {
       console.warn("Could not refresh email verification on return:", error);
     }
@@ -1477,8 +1519,8 @@
     document.getElementById("settingsEmailValue").textContent = currentAuthUser?.email || "—";
     document.getElementById("settingsUsernameInput").value = currentUser;
     document.getElementById("settingsAvatar").textContent = (currentUser[0] || "A").toUpperCase();
-    document.getElementById("settingsEmailStatus").textContent = currentAuthUser?.emailVerified ? "Verified" : "Unverified";
-    document.getElementById("settingsEmailStatus").classList.toggle("unverified", !currentAuthUser?.emailVerified);
+    document.getElementById("settingsEmailStatus").textContent = currentEmailVerified ? "Verified" : "Unverified";
+    document.getElementById("settingsEmailStatus").classList.toggle("unverified", !currentEmailVerified);
     loadMfaStatus();
     listenToRoomRegistry();
     updateUIForRoom();
@@ -1531,9 +1573,9 @@
         await sendSparkEmailVerification(credential.user);
       } else {
         const credential = await auth.signInWithEmailAndPassword(email, pass);
-        await credential.user.reload();
-        if (!credential.user.emailVerified) {
-          showVerificationGate(credential.user, "You are signed in but not verified. Open the Firebase verification email sent when you created this account.");
+        const verificationState = await readFreshVerificationState(credential.user);
+        if (!verificationState.verified) {
+          showVerificationGate(verificationState.user, `This account is not yet verified in Firebase. User.emailVerified=${verificationState.userRecordVerified}; token email_verified=${verificationState.tokenClaimVerified}. Verify the same email address, then check again.`, true);
           return;
         }
         // The auth state listener completes the regular profile and room setup.
@@ -1547,9 +1589,9 @@
           document.getElementById("mfaSignInModal").style.display = "flex";
           document.getElementById("mfaSignInNotice").textContent = "A second factor is enabled on this account.";
         } catch (mfaError) { setAuthNotice("Second-step sign-in could not start. " + friendlyAuthError(mfaError), true); }
-      } else if (auth.currentUser && !auth.currentUser.emailVerified) {
+      } else if (auth.currentUser && !currentEmailVerified) {
         showVerificationGate(auth.currentUser,
-          "The account exists, but Firebase did not accept the verification email request: " + friendlyAuthError(error) + " Check Firebase Authentication email templates, authorized domains, and email sending limits.", true);
+          "The account exists, but the requested action failed: " + friendlyAuthError(error) + " Check the error code shown above; database rules cannot send verification email.", true);
       } else {
         setAuthNotice(friendlyAuthError(error), true);
       }
@@ -1569,18 +1611,20 @@
     const button = document.getElementById("verificationCheckButton");
     if (button) { button.disabled = true; button.textContent = "Checking…"; }
     try {
-      await user.reload();
-      currentAuthUser = auth.currentUser || user;
-      if (currentAuthUser.emailVerified) {
-        await currentAuthUser.getIdToken(true);
-        await finishVerifiedLogin(currentAuthUser);
+      // Reload first, then force-refresh the ID token BEFORE making the gate decision.
+      const state = await readFreshVerificationState(user);
+      currentAuthUser = state.user;
+      if (state.verified) {
+        await finishVerifiedLogin(state.user, state);
         const status = document.getElementById("settingsEmailStatus");
         if (status) { status.textContent = "Verified"; status.classList.remove("unverified"); }
+        setVerificationNotice("Firebase confirms this email is verified. ALFAChat access is being restored.", false);
       } else {
-        showVerificationGate(currentAuthUser, "Your email is not verified yet. Open the Firebase verification email, complete verification, then check again.");
+        const details = `Firebase still reports ${state.user.email || "this account"} as unverified. User.emailVerified=${state.userRecordVerified}; token email_verified=${state.tokenClaimVerified}. If the email link says success, make sure it verified this exact signed-in email address. Then sign out and sign in again once.`;
+        showVerificationGate(state.user, details, true);
       }
     } catch (error) {
-      setVerificationNotice("Could not refresh account status. " + friendlyAuthError(error), true);
+      setVerificationNotice("Could not refresh the Firebase verification status: " + friendlyAuthError(error), true);
     } finally {
       verificationCheckBusy = false;
       if (button) { button.disabled = false; button.textContent = "I have verified — continue"; }
@@ -1746,7 +1790,7 @@
 
   /* --- ROOM PRESENCE & PERMANENT MEMBERS SYSTEM --- */
   function joinRoomPresence(roomKey) {
-    if (!currentAuthUser?.emailVerified || roomKey === "global" || !currentUid) return;
+    if (!currentEmailVerified || roomKey === "global" || !currentUid) return;
     const onlineRef = db(`room_online/${roomKey}/${currentUid}`);
     onlineRef.set(true);
     onlineRef.onDisconnect().remove();
@@ -2021,7 +2065,7 @@
 
   /* --- MESSAGING LOGIC --- */
   async function sendMessageRecord(record) {
-    if (!currentUid || !currentUser || !currentAuthUser?.emailVerified) {
+    if (!currentUid || !currentUser || !currentEmailVerified) {
       showVerificationGate(currentAuthUser, "Verify your email before sending messages.");
       throw new Error("Verify your email before sending messages.");
     }
@@ -2285,8 +2329,8 @@
       document.getElementById("settingsEmailValue").textContent = currentAuthUser.email || "—";
       document.getElementById("settingsUsernameInput").value = currentUser;
       document.getElementById("settingsAvatar").textContent = (currentUser[0] || "A").toUpperCase();
-      document.getElementById("settingsEmailStatus").textContent = currentAuthUser.emailVerified ? "Verified" : "Unverified";
-      document.getElementById("settingsEmailStatus").classList.toggle("unverified", !currentAuthUser.emailVerified);
+      document.getElementById("settingsEmailStatus").textContent = currentEmailVerified ? "Verified" : "Unverified";
+      document.getElementById("settingsEmailStatus").classList.toggle("unverified", !currentEmailVerified);
       loadMfaStatus();
     }
   }
@@ -2445,7 +2489,7 @@
   }
 
   async function startTotpEnrollment() {
-    if (!auth.currentUser || !auth.currentUser.emailVerified) {
+    if (!auth.currentUser || !currentEmailVerified) {
       alert("Verify your email before setting up two-step verification."); return;
     }
     try {
