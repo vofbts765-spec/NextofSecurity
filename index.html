@@ -16,6 +16,83 @@
     .overlay{position:fixed;inset:0;background:rgba(1,7,15,.78);backdrop-filter:blur(12px);z-index:20;display:grid;place-items:center;padding:18px;overflow:auto}.dialog{width:min(480px,100%);max-height:min(92vh,850px);overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:0 28px 90px rgba(0,0,0,.48);border-radius:23px;padding:25px}.dialog.wide{width:min(690px,100%)}.dialog h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.dialog-sub{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 18px}.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;margin-bottom:17px}.auth-tab{padding:10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:750}.auth-tab.active{background:var(--panel);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.12)}.field{display:grid;gap:6px;margin-bottom:12px}.field label{font-size:11px;color:var(--muted);font-weight:700}.field input,.field select{width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);outline:0}.password-wrap{display:flex;position:relative}.password-wrap input{padding-right:54px}.eye-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:8px;padding:5px 8px;font-size:10px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.link-btn{border:0;background:transparent;color:var(--accent2);font-weight:700;font-size:11px;padding:10px 0}.error-text{min-height:18px;color:var(--danger);font-size:11px;line-height:1.45;margin:8px 0}.success-text{color:var(--good);font-size:11px;line-height:1.5}.pending-icon{width:60px;height:60px;border-radius:18px;background:rgba(240,184,91,.12);display:grid;place-items:center;font-size:26px;margin-bottom:14px}.setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.setting-card{border:1px solid var(--line);background:var(--panel2);border-radius:15px;padding:14px}.setting-card h3{font-size:12px;margin:0 0 6px}.setting-card p{font-size:10px;color:var(--muted);line-height:1.55;margin:0 0 10px}.switch-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.switch-row:last-child{border:0}.switch-row span{font-size:12px}.switch-row input{width:18px;height:18px;accent-color:var(--accent)}.member-line,.request-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px;margin-bottom:7px;font-size:12px}.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--shadow);padding:11px 15px;border-radius:12px;font-size:12px;max-width:min(92vw,500px);transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}.mobile-menu{display:none}
     @media(max-width:850px){.shell{grid-template-columns:1fr;padding:0;gap:0}.sidebar{border-radius:0;border:0;border-bottom:1px solid var(--line);padding:12px 14px;box-shadow:none}.brand{padding:0 0 10px}.sidebar .nav-list,.sidebar .section-label,.sidebar .room-list,.sidebar .side-footer{display:none}.sidebar.mobile-open .nav-list,.sidebar.mobile-open .section-label,.sidebar.mobile-open .room-list{display:grid}.sidebar.mobile-open .side-footer{display:block}.user-card{padding:8px}.workspace{border:0;border-radius:0;min-height:calc(100vh - 120px);box-shadow:none}.mobile-menu{display:inline-flex}.topbar{padding:13px 15px}.messages{padding:15px}.message{max-width:90%}.composer-wrap{padding:10px 12px 13px}.setting-grid{grid-template-columns:1fr}}
     @media(max-width:460px){.top-actions .status-pill{display:none}.side-actions{grid-template-columns:1fr 1fr}.dialog{padding:21px 18px}.composer-tools{gap:5px}.tool-btn{padding:7px 8px}.send{min-width:68px}.message{max-width:94%}}
+
+    /* ALFAChat mobile refinement */
+    .room-search{display:grid;gap:5px;margin:0 0 8px}
+    .room-search input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);outline:0}
+    .room-search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,184,91,.1)}
+    .room-search small{font-size:10px;color:var(--muted)}
+    .room-list{min-height:0;max-height:35vh}
+    .room-item{min-width:0;width:100%;overflow:hidden}
+    .room-item span:nth-child(2){min-width:0;flex:1}
+    .room-item b,.room-item small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .room-tags{font-size:10px;color:var(--muted);margin-top:3px}
+    .room-item .room-lock{flex:0 0 auto}
+    .mobile-menu{min-width:42px;min-height:42px;align-items:center;justify-content:center}
+    .dialog{overscroll-behavior:contain}
+    input,textarea,select,button{touch-action:manipulation}
+    @media(max-width:850px){
+      html,body{height:100%;overflow:hidden}
+      .shell{width:100%;height:100dvh;min-height:100dvh;padding:8px;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+      .sidebar{border:1px solid var(--line);border-radius:16px;padding:10px 12px;gap:10px;max-height:none;overflow:visible}
+      .brand{padding:0 0 8px;margin:0}
+      .brand strong{font-size:17px}
+      .brand small{font-size:8px}
+      .user-card{padding:7px 9px}
+      .side-actions{grid-template-columns:1fr 1fr}
+      .sidebar:not(.mobile-open) .nav-list,
+      .sidebar:not(.mobile-open) .section-label,
+      .sidebar:not(.mobile-open) .room-list,
+      .sidebar:not(.mobile-open) .room-search,
+      .sidebar:not(.mobile-open) .side-footer{display:none}
+      .sidebar.mobile-open{max-height:43dvh;overflow:auto}
+      .sidebar.mobile-open .nav-list{display:grid}
+      .sidebar.mobile-open .section-label{display:block}
+      .sidebar.mobile-open .room-list{display:grid;max-height:22dvh}
+      .sidebar.mobile-open .room-search{display:grid}
+      .workspace{min-height:0;height:100%;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+      .topbar{padding:11px 13px;flex-wrap:wrap;align-items:flex-start}
+      .room-heading{min-width:0;flex:1 1 100%}
+      .top-actions{width:100%;flex-wrap:wrap}
+      .messages{min-height:0;flex:1;padding:12px;overscroll-behavior:contain}
+      .message{max-width:94%}
+      .composer-wrap{padding:9px 10px max(10px,env(safe-area-inset-bottom))}
+      .composer-tools{flex-wrap:wrap;gap:6px;margin-bottom:7px}
+      .tool-btn{min-height:36px}
+      .composer{gap:7px}
+      .composer textarea{min-width:0;font-size:16px}
+      .send{min-width:65px}
+      .overlay{padding:10px;align-items:center}
+      .dialog,.dialog.wide{width:100%;max-width:560px;max-height:calc(100dvh - 20px);padding:18px;overflow:auto}
+      .setting-grid{grid-template-columns:1fr}
+    }
+    @media(max-width:520px){
+      .shell{padding:0;gap:0}
+      .sidebar{border-radius:0;border:0;border-bottom:1px solid var(--line);padding:8px 10px}
+      .workspace{border-radius:0;border:0}
+      .topbar{padding:10px 11px;gap:8px}
+      .room-heading h1{font-size:16px}
+      .room-heading p{font-size:10px}
+      .top-actions button{padding:8px 10px;font-size:11px}
+      .messages{padding:10px}
+      .composer-wrap{padding:8px 9px max(9px,env(safe-area-inset-bottom))}
+      .composer textarea{min-height:42px;padding:10px 11px}
+      .send{min-height:42px;min-width:60px;padding:9px}
+      .notice{font-size:9px}
+      .dialog,.dialog.wide{border-radius:16px;padding:16px 14px}
+      .row{flex-wrap:wrap}
+      .row>*{min-width:0}
+      .setting-grid{gap:9px}
+      .member-line,.request-line{flex-wrap:wrap}
+      .room-item{padding:9px}
+      .overlay{align-items:end;padding:8px}
+    }
+    @media(max-height:620px) and (max-width:850px){
+      .sidebar.mobile-open{max-height:34dvh}
+      .sidebar.mobile-open .room-list{max-height:14dvh}
+      .dialog,.dialog.wide{max-height:calc(100dvh - 12px)}
+    }
+
   </style>
 </head>
 <body data-theme="dark">
@@ -26,13 +103,13 @@
       <div class="side-actions"><button class="primary" id="createRoomBtn">＋ Create room</button><button class="secondary" id="logoutBtn">Sign out</button></div>
       <div class="section-label">Workspace</div>
       <nav class="nav-list"><button class="nav-item active" id="worldNav">🌐 <span>World chat</span></button><button class="nav-item" id="roomsNav">▣ <span>Room directory</span></button></nav>
-      <div class="section-label">Rooms</div><div class="room-list" id="roomList"><div class="notice">No rooms loaded.</div></div>
+      <div class="section-label">Groups</div><div class="room-search"><input id="roomSearchInput" type="search" maxlength="80" placeholder="Search groups or keywords…" aria-label="Search groups"><small>Search by group name or keywords</small></div><div class="room-list" id="roomList"><div class="notice">No rooms loaded.</div></div>
       <div class="side-footer">ALFAChat uses Firebase Authentication and private Realtime Database rules. Never share your sign-in or verification links.</div>
     </aside>
     <main class="workspace">
-      <header class="topbar"><div class="room-heading"><h1 id="currentTitle">World chat</h1><p id="currentSubtitle">Messages visible to verified ALFAChat members</p></div><div class="top-actions"><span class="status-pill">● Secure session</span><button class="secondary hidden" id="membersBtn">Members</button><button class="danger hidden" id="clearRoomBtn">Clear room</button></div></header>
+      <header class="topbar"><div class="room-heading"><h1 id="currentTitle">World chat</h1><p id="currentSubtitle">Messages visible to verified ALFAChat members</p></div><div class="top-actions"><span class="status-pill">● Secure session</span><button class="secondary hidden" id="membersBtn">Members</button><button class="danger hidden" id="clearRoomBtn" title="Delete this group permanently">Delete group</button></div></header>
       <section class="messages" id="messages"><div class="empty-state"><div class="empty-icon">✦</div><b>Welcome to ALFAChat</b><p>Your verified account is ready. Start a conversation or open a room.</p></div></section>
-      <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><button class="tool-btn" id="cameraBtn">▣ Camera</button><button class="tool-btn" id="voiceBtn">◉ Voice note</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this Spark project.</div></div>
+      <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this Spark project.</div></div>
     </main>
   </div>
 
@@ -85,12 +162,31 @@
 
   <!-- Create room -->
   <div class="overlay hidden" id="roomOverlay">
-    <section class="dialog"><h2>Create a room</h2><p class="dialog-sub">Public rooms can be joined by verified users. Private rooms require owner approval.</p><div class="field"><label for="roomNameInput">Room name</label><input id="roomNameInput" maxlength="40" placeholder="Project discussion"></div><label class="switch-row"><span>Private room (approval required)</span><input id="privateRoomToggle" type="checkbox"></label><div class="row" style="margin-top:15px"><button class="primary" id="confirmCreateRoom">Create room</button><button class="secondary" id="cancelCreateRoom">Cancel</button></div><div class="error-text" id="roomError"></div></section>
+    <section class="dialog">
+      <h2>Create a group</h2>
+      <p class="dialog-sub">Every group is password-protected. Members must enter the group password before joining. Add keywords so verified users can find your group.</p>
+      <div class="field"><label for="roomNameInput">Group name</label><input id="roomNameInput" maxlength="40" placeholder="Cyber Security Study"></div>
+      <div class="field"><label for="roomKeywordsInput">Search keywords (comma separated)</label><input id="roomKeywordsInput" maxlength="240" placeholder="security, study, networking"></div>
+      <div class="field"><label for="roomPasswordInput">Group password (at least 8 characters)</label><div class="password-wrap"><input id="roomPasswordInput" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Create a strong group password"><button class="eye-btn" type="button" data-eye="roomPasswordInput">Show</button></div></div>
+      <label class="switch-row"><span>Mark this as a private group</span><input id="privateRoomToggle" type="checkbox"></label>
+      <p class="notice">Private groups display a lock badge. All groups require their password to join.</p>
+      <div class="row" style="margin-top:15px"><button class="primary" id="confirmCreateRoom">Create group</button><button class="secondary" id="cancelCreateRoom">Cancel</button></div>
+      <div class="error-text" id="roomError"></div>
+    </section>
+  </div>
+  <div class="overlay hidden" id="joinRoomOverlay">
+    <section class="dialog">
+      <h2 id="joinRoomTitle">Join group</h2>
+      <p class="dialog-sub">Enter this group's password to become a member.</p>
+      <div class="field"><label for="joinRoomPassword">Group password</label><div class="password-wrap"><input id="joinRoomPassword" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="Enter group password"><button class="eye-btn" type="button" data-eye="joinRoomPassword">Show</button></div></div>
+      <div class="row"><button class="primary" id="confirmJoinRoom">Join group</button><button class="secondary" id="cancelJoinRoom">Cancel</button></div>
+      <div class="error-text" id="joinRoomError"></div>
+    </section>
   </div>
 
   <!-- Members -->
-  <div class="overlay hidden" id="membersOverlay"><section class="dialog"><div class="row"><h2 style="flex:1">Room members</h2><button class="icon-btn" id="closeMembersBtn">✕</button></div><div id="membersList"></div><div id="requestsList"></div></section></div>
-  <div class="overlay hidden" id="cameraOverlay"><section class="dialog"><div class="row"><h2 style="flex:1">Camera</h2><button class="icon-btn" id="closeCameraBtn">✕</button></div><video id="cameraVideo" autoplay playsinline style="width:100%;max-height:340px;background:#000;border-radius:14px"></video><img id="cameraShot" class="hidden" alt="Captured photo" style="width:100%;max-height:340px;object-fit:contain;border-radius:14px"><div class="row" style="margin-top:12px"><button class="secondary" id="flipCameraBtn">Flip camera</button><button class="primary" id="captureCameraBtn">Capture</button><button class="primary hidden" id="sendCameraBtn">Send photo</button><button class="secondary hidden" id="retakeCameraBtn">Retake</button></div><div class="error-text" id="cameraError"></div></section></div>
+  <div class="overlay hidden" id="membersOverlay"><section class="dialog"><div class="row"><h2 style="flex:1">Room members</h2><button class="icon-btn" id="closeMembersBtn">✕</button></div><div id="membersList"></div></section></div>
+  
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
@@ -117,8 +213,8 @@
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
   const $ = id => document.getElementById(id);
-  const paths = { profiles:'v1/profiles', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', requests:'v1/roomRequests', presence:'v1/presence' };
-  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, messageRef = null, membersRef = null, requestRef = null, roomDirectoryRef = null, presenceConnectionRef = null, toastTimer = null, activeAuthMode = 'login', mediaRecorder = null, voiceChunks = [], voiceStream = null, cameraStream = null, cameraFacing = 'environment', cameraData = null, knownMessageIds = new Set(), initialMessagesLoaded = false;
+  const paths = { profiles:'v1/profiles', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence' };
+  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, roomDirectoryRef = null, presenceConnectionRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false;
   const maxFileBytes = 250 * 1024;
 
   function toast(message){ $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3300); }
@@ -212,14 +308,33 @@
     setTheme(profile.settings.theme||'dark'); $('themeSelect').value=profile.settings.theme||'dark'; $('presenceToggle').checked=profile.settings.presenceVisible!==false; $('notificationsToggle').checked=!!profile.settings.notifications;
     setPresence(); listenDirectory(); openGlobalChat();
   }
-  function cleanupListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}if(requestRef){requestRef.off();requestRef=null;}if(roomDirectoryRef){roomDirectoryRef.off();roomDirectoryRef=null;}if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}knownMessageIds=new Set();initialMessagesLoaded=false;}
+  function cleanupListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}if(roomDirectoryRef){roomDirectoryRef.off();roomDirectoryRef=null;}if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}knownMessageIds=new Set();initialMessagesLoaded=false;}
   function setTheme(theme){document.body.dataset.theme=theme==='light'?'light':'dark';if($('themeSelect'))$('themeSelect').value=document.body.dataset.theme;}
   async function saveSettingsPatch(patch){if(!currentUser)throw new Error('Sign in first.');profile.settings={...(profile.settings||{}),...patch};await db.ref(paths.profiles+'/'+currentUser.uid+'/settings').update(patch);}
   function setPresence(){if(!currentUser)return;const ref=db.ref(paths.presence+'/'+currentUser.uid);if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}if(profile?.settings?.presenceVisible===false){ref.remove().catch(()=>{});return;}presenceConnectionRef=db.ref('.info/connected');presenceConnectionRef.on('value',snap=>{if(snap.val()===true&&currentUser){ref.onDisconnect().remove();ref.set({displayName:profile.displayName||currentUser.displayName||'Member',lastChanged:firebase.database.ServerValue.TIMESTAMP});}});}
 
   function listenDirectory(){if(roomDirectoryRef)roomDirectoryRef.off();roomDirectoryRef=db.ref(paths.directory);roomDirectoryRef.on('value',snap=>{roomDirectory=snap.val()||{};renderRooms();});}
-  function renderRooms(){const list=$('roomList');list.innerHTML='';const entries=Object.entries(roomDirectory).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));if(!entries.length){list.innerHTML='<div class="notice">No rooms yet. Create one to get started.</div>';return;}for(const [id,room] of entries){const button=document.createElement('button');button.className='room-item'+(currentRoom===id?' active':'');button.innerHTML='<span>'+(room.isPrivate?'🔒':'#')+'</span><span style="min-width:0"><b></b><small></small></span>';button.querySelector('b').textContent=room.name||id;button.querySelector('small').textContent=room.ownerName?'by '+room.ownerName:'ALFAChat room';button.addEventListener('click',()=>joinRoom(id));list.appendChild(button);}}
-  function stopRoomListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}if(requestRef){requestRef.off();requestRef=null;}}
+  function renderRooms(){
+    const list=$('roomList'); if(!list)return; list.innerHTML='';
+    const query=String($('roomSearchInput')?.value||'').trim().toLowerCase();
+    const entries=Object.entries(roomDirectory)
+      .filter(([id,room])=>!query || [id,room.name,room.keywords,room.searchText,room.ownerName].join(' ').toLowerCase().includes(query))
+      .sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+    if(!entries.length){list.innerHTML='<div class="notice">'+(query?'No groups match these keywords.':'No groups yet. Create the first one.')+'</div>';return;}
+    for(const [id,room] of entries){
+      const button=document.createElement('button');
+      button.className='room-item'+(currentRoom===id?' active':'');
+      const icon=document.createElement('span');icon.className='room-lock';icon.textContent=room.isPrivate?'🔒':'#';
+      const info=document.createElement('span');
+      const title=document.createElement('b');title.textContent=room.name||id;
+      const meta=document.createElement('small');meta.textContent=(room.isPrivate?'Private group':'Group')+' · '+(room.ownerName||'Member');
+      const tags=document.createElement('div');tags.className='room-tags';tags.textContent=room.keywords||'Password required';
+      info.append(title,meta,tags);button.append(icon,info);
+      button.addEventListener('click',()=>{joinRoom(id);$('sidebar').classList.remove('mobile-open');});
+      list.appendChild(button);
+    }
+  }
+  function stopRoomListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}}
   function openGlobalChat(){stopRoomListeners();currentRoom='global';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';$('membersBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');loadMessages(db.ref(paths.global));renderRooms();}
   function loadMessages(ref){if(messageRef)messageRef.off();knownMessageIds=new Set();initialMessagesLoaded=false;const box=$('messages');box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>Loading messages…</b></div>';messageRef=ref.limitToLast(100);messageRef.on('value',snap=>{const freshIds=new Set();box.innerHTML='';if(!snap.exists()){box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>No messages yet</b><p>Start the conversation.</p></div>';knownMessageIds=freshIds;initialMessagesLoaded=true;return;}snap.forEach(child=>{freshIds.add(child.key);const data=child.val();if(initialMessagesLoaded&&!knownMessageIds.has(child.key)&&data?.uid!==currentUser.uid)notifyIncoming(data);renderMessage(child.key,data);});knownMessageIds=freshIds;initialMessagesLoaded=true;box.scrollTop=box.scrollHeight;},error=>toast('Could not load messages: '+friendlyError(error)));}
   function notifyIncoming(data){if(!profile?.settings?.notifications||document.visibilityState==='visible'||!('Notification'in window)||Notification.permission!=='granted')return;const body=data?.text?String(data.text).slice(0,120):'Sent an attachment';try{const notification=new Notification('ALFAChat · '+(data.displayName||'New message'),{body,tag:'alfachat-message'});notification.onclick=()=>{window.focus();notification.close();};}catch(_){/* Browser notifications are optional. */}}
@@ -235,34 +350,169 @@
   async function sendText(){const input=$('messageInput');const text=input.value.trim();if(!text)return;input.disabled=true;$('sendBtn').disabled=true;try{await sendPayload({kind:'text',text});input.value='';input.style.height='auto';}catch(error){toast('Message not sent: '+friendlyError(error));}finally{input.disabled=false;$('sendBtn').disabled=false;input.focus();}}
   $('sendBtn').addEventListener('click',sendText);$('messageInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText();}});$('messageInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,130)+'px';});
   $('attachBtn').addEventListener('click',()=>$('fileInput').click());
-  async function startCamera(){try{if(cameraStream)cameraStream.getTracks().forEach(track=>track.stop());cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:cameraFacing},audio:false});$('cameraVideo').srcObject=cameraStream;$('cameraVideo').classList.remove('hidden');$('cameraShot').classList.add('hidden');$('captureCameraBtn').classList.remove('hidden');$('sendCameraBtn').classList.add('hidden');$('retakeCameraBtn').classList.add('hidden');cameraData=null;setError('cameraError','');}catch(error){setError('cameraError','Camera permission or device error: '+friendlyError(error));}}
-  $('cameraBtn').addEventListener('click',()=>{$('cameraOverlay').classList.remove('hidden');startCamera();});
-  $('closeCameraBtn').addEventListener('click',()=>{if(cameraStream)cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;$('cameraOverlay').classList.add('hidden');});
-  $('flipCameraBtn').addEventListener('click',()=>{cameraFacing=cameraFacing==='environment'?'user':'environment';startCamera();});
-  $('captureCameraBtn').addEventListener('click',()=>{const video=$('cameraVideo');if(!video.videoWidth){setError('cameraError','Camera is not ready yet.');return;}const canvas=document.createElement('canvas');const scale=Math.min(1,1280/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);let quality=.76;cameraData=canvas.toDataURL('image/jpeg',quality);while(cameraData.length>350000&&quality>.35){quality-=.08;cameraData=canvas.toDataURL('image/jpeg',quality);}if(cameraData.length>350000){setError('cameraError','Photo is too large. Move closer or try again.');cameraData=null;return;}$('cameraShot').src=cameraData;$('cameraShot').classList.remove('hidden');$('cameraVideo').classList.add('hidden');$('captureCameraBtn').classList.add('hidden');$('sendCameraBtn').classList.remove('hidden');$('retakeCameraBtn').classList.remove('hidden');});
-  $('retakeCameraBtn').addEventListener('click',()=>{$('cameraVideo').classList.remove('hidden');$('cameraShot').classList.add('hidden');$('captureCameraBtn').classList.remove('hidden');$('sendCameraBtn').classList.add('hidden');$('retakeCameraBtn').classList.add('hidden');cameraData=null;});
-  $('sendCameraBtn').addEventListener('click',async()=>{if(!cameraData)return;try{await sendPayload({kind:'image',fileData:cameraData,fileName:'alfachat-camera.jpg',mimeType:'image/jpeg'});$('closeCameraBtn').click();}catch(error){setError('cameraError',friendlyError(error));}});
   $('fileInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(file.size>maxFileBytes){toast('This Spark build supports attachments up to 250 KB.');return;}const mime=(file.type||'').toLowerCase().split(';')[0];const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/ogg','audio/mpeg','audio/mp3','audio/wav','audio/webm','audio/ogg','audio/mp4','application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']);if(!allowed.has(mime)){toast('This file type is not supported in the Spark build.');return;}const kind=mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':mime.startsWith('audio/')?'audio':'document';const reader=new FileReader();reader.onload=async()=>{try{await sendPayload({kind,fileData:String(reader.result),fileName:file.name.slice(0,120),mimeType:mime});toast('Attachment sent.');}catch(error){toast('Attachment failed: '+friendlyError(error));}};reader.onerror=()=>toast('Could not read this file.');reader.readAsDataURL(file);});
-  $('voiceBtn').addEventListener('click',async()=>{if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();return;}try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Voice recording is not supported in this browser.');voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});voiceChunks=[];mediaRecorder=new MediaRecorder(voiceStream);mediaRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};mediaRecorder.onstop=async()=>{voiceStream?.getTracks().forEach(t=>t.stop());const blob=new Blob(voiceChunks,{type:mediaRecorder.mimeType||'audio/webm'});if(blob.size>maxFileBytes){toast('Voice note is larger than 250 KB.');return;}const reader=new FileReader();reader.onload=async()=>{try{await sendPayload({kind:'audio',fileData:String(reader.result),fileName:'voice-note.webm',mimeType:blob.type});toast('Voice note sent.');}catch(error){toast(friendlyError(error));}};reader.readAsDataURL(blob);$('voiceBtn').textContent='◉ Voice note';};mediaRecorder.start();$('voiceBtn').textContent='■ Stop recording';setTimeout(()=>{if(mediaRecorder?.state==='recording')mediaRecorder.stop();},30000);}catch(error){toast(error.message||friendlyError(error));}});
-
-  async function createRoom(){const name=safeName($('roomNameInput').value);const id=roomKey(name);const isPrivate=$('privateRoomToggle').checked;setError('roomError','');if(name.length<3||id.length<3){setError('roomError','Room name must contain at least 3 valid characters.');return;}try{const ref=db.ref(paths.directory+'/'+id);if((await ref.once('value')).exists())throw new Error('A room with that name already exists.');const record={name,ownerUid:currentUser.uid,ownerName:profile.displayName||currentUser.displayName||'Member',isPrivate,createdAt:Date.now()};await ref.set(record);roomDirectory[id]=record;await db.ref(paths.members+'/'+id+'/'+currentUser.uid).set({uid:currentUser.uid,displayName:record.ownerName,joinedAt:Date.now()});$('roomOverlay').classList.add('hidden');$('roomNameInput').value='';$('privateRoomToggle').checked=false;await joinRoom(id);}catch(error){setError('roomError',friendlyError(error));}}
-  async function joinRoom(id){const room=roomDirectory[id];if(!room)return; if(currentRoom===id)return;try{if(room.isPrivate&&room.ownerUid!==currentUser.uid){const member=(await db.ref(paths.members+'/'+id+'/'+currentUser.uid).once('value')).exists();if(!member){await db.ref(paths.requests+'/'+id+'/'+currentUser.uid).set({uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',requestedAt:Date.now()});toast('Join request sent to the room owner.');return;}}else if(room.ownerUid!==currentUser.uid){await db.ref(paths.members+'/'+id+'/'+currentUser.uid).set({uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',joinedAt:Date.now()});}stopRoomListeners();currentRoom=id;$('currentTitle').textContent=room.name;$('currentSubtitle').textContent=(room.isPrivate?'Private room':'Public room')+' · created by '+room.ownerName;$('membersBtn').classList.remove('hidden');$('clearRoomBtn').classList.toggle('hidden',room.ownerUid!==currentUser.uid);loadMessages(db.ref(paths.roomMessages+'/'+id));listenMembers(id,room);renderRooms();}catch(error){toast('Could not join room: '+friendlyError(error));}}
-  function listenMembers(id,room){const ref=db.ref(paths.members+'/'+id);membersRef=ref;ref.on('value',snap=>{const count=snap.numChildren();$('membersBtn').textContent='Members · '+count;});if(room.ownerUid===currentUser.uid){requestRef=db.ref(paths.requests+'/'+id);requestRef.on('value',snap=>{const requests=snap.val()||{};$('membersBtn').textContent='Members · '+(snap.numChildren()||0)+' requests';$('membersBtn').dataset.requests=JSON.stringify(requests);});}}
-  async function showMembers(){if(currentRoom==='global')return;const room=roomDirectory[currentRoom];if(!room)return;const snap=await db.ref(paths.members+'/'+currentRoom).once('value');const members=snap.val()||{};const presenceSnap=await db.ref(paths.presence).once('value');const onlineUsers=presenceSnap.val()||{};const list=$('membersList');list.innerHTML='';Object.values(members).forEach(member=>{const row=document.createElement('div');row.className='member-line';const label=document.createElement('span');label.textContent=(member.displayName||'Member')+(onlineUsers[member.uid]?' · Online':' · Offline');row.append(label);if(room.ownerUid===currentUser.uid&&member.uid!==currentUser.uid){const kick=document.createElement('button');kick.className='danger';kick.textContent='Remove';kick.addEventListener('click',async()=>{await db.ref(paths.members+'/'+currentRoom+'/'+member.uid).remove();toast('Member removed.');showMembers();});row.append(kick);}list.append(row);});
-    $('requestsList').innerHTML='';if(room.ownerUid===currentUser.uid){const reqSnap=await db.ref(paths.requests+'/'+currentRoom).once('value');const requests=reqSnap.val()||{};const title=document.createElement('h3');title.textContent='Join requests';title.style.fontSize='13px';$('requestsList').append(title);if(!Object.keys(requests).length){const p=document.createElement('p');p.className='notice';p.textContent='No pending requests.';$('requestsList').append(p);}Object.values(requests).forEach(req=>{const row=document.createElement('div');row.className='request-line';const label=document.createElement('span');label.textContent=req.displayName||'Member';const approve=document.createElement('button');approve.className='primary';approve.textContent='Approve';approve.addEventListener('click',async()=>{await db.ref(paths.members+'/'+currentRoom+'/'+req.uid).set({uid:req.uid,displayName:req.displayName,joinedAt:Date.now()});await db.ref(paths.requests+'/'+currentRoom+'/'+req.uid).remove();showMembers();});const deny=document.createElement('button');deny.className='danger';deny.textContent='Deny';deny.addEventListener('click',async()=>{await db.ref(paths.requests+'/'+currentRoom+'/'+req.uid).remove();showMembers();});row.append(label,approve,deny);$('requestsList').append(row);});}
-    $('membersOverlay').classList.remove('hidden');}
+  function toBase64(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary);}
+  function fromBase64(value){return Uint8Array.from(atob(value),char=>char.charCodeAt(0));}
+  async function deriveRoomPasswordProof(password,saltBase64){
+    if(!window.crypto?.subtle)throw new Error('Secure password verification requires HTTPS or a modern secure browser.');
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:fromBase64(saltBase64),iterations:150000,hash:'SHA-256'},material,256);
+    return toBase64(new Uint8Array(bits));
+  }
+  function normalizedKeywords(value){
+    return [...new Set(String(value||'').split(',').map(item=>item.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').slice(0,35)).filter(item=>item.length>=2))].slice(0,12);
+  }
+  async function createRoom(){
+    const name=safeName($('roomNameInput').value);
+    let id=roomKey(name);
+    const keywords=normalizedKeywords($('roomKeywordsInput').value);
+    const password=$('roomPasswordInput').value;
+    const isPrivate=$('privateRoomToggle').checked;
+    setError('roomError','');
+    if(name.length<3){setError('roomError','Group name must contain at least 3 characters.');return;}
+    if(password.length<8){setError('roomError','Group password must contain at least 8 characters.');return;}
+    if(!keywords.length){setError('roomError','Add at least one search keyword.');return;}
+    if(!window.crypto?.getRandomValues||!window.crypto?.subtle){setError('roomError','Secure password setup needs a modern browser over HTTPS.');return;}
+    if(id.length<3){const randomBytes=crypto.getRandomValues(new Uint8Array(5));id='group-'+Array.from(randomBytes).map(byte=>byte.toString(16).padStart(2,'0')).join('');}
+    const saltBytes=crypto.getRandomValues(new Uint8Array(16));
+    const passwordSalt=toBase64(saltBytes);
+    const ownerName=profile.displayName||currentUser.displayName||'Member';
+    const record={name,ownerUid:currentUser.uid,ownerName,isPrivate,keywords:keywords.join(', '),searchText:[name,...keywords].join(' ').toLowerCase(),passwordSalt,createdAt:Date.now()};
+    try{
+      const passwordHash=await deriveRoomPasswordProof(password,passwordSalt);
+      const ref=db.ref(paths.directory+'/'+id);
+      if((await ref.once('value')).exists())throw new Error('A group with this name already exists.');
+      await ref.set(record);
+      try{
+        await db.ref(paths.secrets+'/'+id).set({passwordHash,createdAt:Date.now()});
+        await db.ref(paths.members+'/'+id+'/'+currentUser.uid).set({uid:currentUser.uid,displayName:ownerName,joinedAt:Date.now()});
+      }catch(error){
+        await Promise.allSettled([db.ref(paths.secrets+'/'+id).remove(),ref.remove()]);
+        throw error;
+      }
+      roomDirectory[id]=record;
+      $('roomOverlay').classList.add('hidden');
+      $('roomNameInput').value='';$('roomKeywordsInput').value='';$('roomPasswordInput').value='';$('privateRoomToggle').checked=false;
+      await enterRoom(id,record);
+      toast('Group created. Share its name and password with members you trust.');
+    }catch(error){setError('roomError',friendlyError(error));}
+  }
+  async function joinRoom(id){
+    const room=roomDirectory[id];if(!room)return;
+    if(currentRoom===id)return;
+    try{
+      const memberSnap=await db.ref(paths.members+'/'+id+'/'+currentUser.uid).once('value');
+      if(memberSnap.exists()){await enterRoom(id,room);return;}
+      pendingJoinRoomId=id;
+      $('joinRoomTitle').textContent='Join '+(room.name||'group');
+      $('joinRoomPassword').value='';
+      setError('joinRoomError','');
+      $('joinRoomOverlay').classList.remove('hidden');
+      setTimeout(()=>$('joinRoomPassword').focus(),50);
+    }catch(error){toast('Could not open group: '+friendlyError(error));}
+  }
+  async function submitJoinRoom(){
+    const id=pendingJoinRoomId;const room=roomDirectory[id];const password=$('joinRoomPassword').value;
+    setError('joinRoomError','');
+    if(!id||!room){setError('joinRoomError','This group is no longer available.');return;}
+    if(password.length<8){setError('joinRoomError','Enter the group password (at least 8 characters).');return;}
+    const button=$('confirmJoinRoom');button.disabled=true;
+    const proofRef=db.ref(paths.joinProofs+'/'+id+'/'+currentUser.uid);
+    const attemptRef=db.ref(paths.joinAttempts+'/'+id+'/'+currentUser.uid);
+    try{
+      await attemptRef.set({lastAttempt:firebase.database.ServerValue.TIMESTAMP});
+      const proof=await deriveRoomPasswordProof(password,room.passwordSalt);
+      await proofRef.set({proof,createdAt:firebase.database.ServerValue.TIMESTAMP});
+      await db.ref(paths.members+'/'+id+'/'+currentUser.uid).set({uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',joinedAt:firebase.database.ServerValue.TIMESTAMP});
+      await proofRef.remove().catch(()=>{});
+      $('joinRoomOverlay').classList.add('hidden');$('joinRoomPassword').value='';pendingJoinRoomId=null;
+      await enterRoom(id,room);
+      toast('You joined the group.');
+    }catch(error){
+      await proofRef.remove().catch(()=>{});
+      const denied=String(error?.code||'')==='PERMISSION_DENIED'||String(error?.message||'').includes('PERMISSION_DENIED');
+      const detail=denied
+        ? 'The password was incorrect, or the last password attempt was less than 5 seconds ago. Check it and try again.'
+        : friendlyError(error);
+      setError('joinRoomError',detail);
+    }finally{button.disabled=false;}
+  }
+  async function enterRoom(id,room){
+    stopRoomListeners();currentRoom=id;
+    $('currentTitle').textContent=room.name||id;
+    $('currentSubtitle').textContent=(room.isPrivate?'Private group':'Password-protected group')+' · Admin: '+(room.ownerName||'Member');
+    $('membersBtn').classList.remove('hidden');
+    $('clearRoomBtn').classList.toggle('hidden',room.ownerUid!==currentUser.uid);
+    loadMessages(db.ref(paths.roomMessages+'/'+id));
+    listenMembers(id,room);renderRooms();
+  }
+  function listenMembers(id,room){
+    const ref=db.ref(paths.members+'/'+id);membersRef=ref;
+    ref.on('value',snap=>{$('membersBtn').textContent='Members · '+snap.numChildren();},error=>{if(currentRoom===id){openGlobalChat();toast('You no longer have access to this group.');}});
+  }
+  async function showMembers(){
+    if(currentRoom==='global')return;
+    const room=roomDirectory[currentRoom];if(!room)return;
+    const snap=await db.ref(paths.members+'/'+currentRoom).once('value');
+    const members=snap.val()||{};
+    const presenceSnap=await db.ref(paths.presence).once('value');
+    const onlineUsers=presenceSnap.val()||{};
+    const list=$('membersList');list.innerHTML='';
+    Object.values(members).forEach(member=>{
+      const row=document.createElement('div');row.className='member-line';
+      const label=document.createElement('span');
+      label.textContent=(member.displayName||'Member')+(member.uid===room.ownerUid?' · Admin':'')+(onlineUsers[member.uid]?' · Online':' · Offline');
+      row.append(label);
+      if(room.ownerUid===currentUser.uid&&member.uid!==currentUser.uid){
+        const kick=document.createElement('button');kick.className='danger';kick.textContent='Remove member';
+        kick.addEventListener('click',async()=>{
+          if(!confirm('Remove '+(member.displayName||'this member')+' from the group?'))return;
+          try{await db.ref(paths.members+'/'+currentRoom+'/'+member.uid).remove();await db.ref(paths.joinProofs+'/'+currentRoom+'/'+member.uid).remove().catch(()=>{});await db.ref(paths.joinAttempts+'/'+currentRoom+'/'+member.uid).remove().catch(()=>{});toast('Member removed from the group.');await showMembers();}
+          catch(error){toast('Could not remove member: '+friendlyError(error));}
+        });
+        row.append(kick);
+      }
+      list.append(row);
+    });
+    const adminNote=document.createElement('p');adminNote.className='notice';
+    adminNote.textContent=room.ownerUid===currentUser.uid?'You are this group’s admin. You can remove individual members or delete the entire group.':'Only the group admin can remove members or delete this group.';
+    list.append(adminNote);
+    $('membersOverlay').classList.remove('hidden');
+  }
   $('membersBtn').addEventListener('click',()=>showMembers().catch(error=>toast(friendlyError(error))));$('closeMembersBtn').addEventListener('click',()=>$('membersOverlay').classList.add('hidden'));
-  $('clearRoomBtn').addEventListener('click',async()=>{const room=roomDirectory[currentRoom];if(!room||room.ownerUid!==currentUser.uid)return;if(!confirm('Clear all messages in this room? This cannot be undone.'))return;try{await db.ref(paths.roomMessages+'/'+currentRoom).remove();toast('Room messages cleared.');}catch(error){toast('Could not clear room: '+friendlyError(error));}});
-  $('createRoomBtn').addEventListener('click',()=>$('roomOverlay').classList.remove('hidden'));$('cancelCreateRoom').addEventListener('click',()=>$('roomOverlay').classList.add('hidden'));$('confirmCreateRoom').addEventListener('click',createRoom);
+  $('clearRoomBtn').addEventListener('click',async()=>{
+    const id=currentRoom;const room=roomDirectory[id];if(id==='global'||!room||room.ownerUid!==currentUser.uid)return;
+    if(!confirm('Permanently delete this group, its messages, password and membership list? This cannot be undone.'))return;
+    try{
+      const updates={};
+      updates[paths.roomMessages+'/'+id]=null;
+      updates[paths.members+'/'+id]=null;
+      updates[paths.joinProofs+'/'+id]=null;
+      updates[paths.joinAttempts+'/'+id]=null;
+      updates[paths.secrets+'/'+id]=null;
+      updates[paths.directory+'/'+id]=null;
+      await db.ref().update(updates);
+      delete roomDirectory[id];openGlobalChat();
+      $('worldNav').classList.add('active');$('roomsNav').classList.remove('active');
+      toast('Group and its data were deleted by the admin.');
+    }catch(error){toast('Could not delete group: '+friendlyError(error));}
+  });
+  $('createRoomBtn').addEventListener('click',()=>$('roomOverlay').classList.remove('hidden'));
+  $('cancelCreateRoom').addEventListener('click',()=>$('roomOverlay').classList.add('hidden'));
+  $('confirmCreateRoom').addEventListener('click',async()=>{const button=$('confirmCreateRoom');button.disabled=true;try{await createRoom();}finally{button.disabled=false;}});
+  $('confirmJoinRoom').addEventListener('click',submitJoinRoom);
+  $('cancelJoinRoom').addEventListener('click',()=>{$('joinRoomOverlay').classList.add('hidden');pendingJoinRoomId=null;$('joinRoomPassword').value='';});
+  $('joinRoomPassword').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submitJoinRoom();}});
+  $('roomSearchInput').addEventListener('input',renderRooms);
   async function deleteMessage(id){if(!confirm('Delete this message?'))return;try{await activeMessageRef().child(id).remove();}catch(error){toast('Delete failed: '+friendlyError(error));}}
 
-  $('worldNav').addEventListener('click',()=>{openGlobalChat();$('worldNav').classList.add('active');$('roomsNav').classList.remove('active');});$('roomsNav').addEventListener('click',()=>{const first=Object.keys(roomDirectory)[0];if(first)toast('Choose a room from the Rooms list.');else toast('There are no rooms yet. Create one to get started.');$('roomsNav').classList.add('active');$('worldNav').classList.remove('active');$('sidebar').classList.add('mobile-open');});
+  $('worldNav').addEventListener('click',()=>{openGlobalChat();$('worldNav').classList.add('active');$('roomsNav').classList.remove('active');$('sidebar').classList.remove('mobile-open');});$('roomsNav').addEventListener('click',()=>{$('roomsNav').classList.add('active');$('worldNav').classList.remove('active');$('sidebar').classList.add('mobile-open');$('roomSearchInput').focus();});
   $('mobileMenuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('mobile-open'));
 
   $('settingsBtn').addEventListener('click',openSettings);$('closeSettingsBtn').addEventListener('click',closeSettings);$('closeSettingsBtn2').addEventListener('click',closeSettings);
   function openSettings(){$('settingsName').value=profile.displayName||currentUser.displayName||'';$('newEmail').value='';$('currentPassword').value='';$('newPassword').value='';$('emailCurrentPassword').value='';$('settingsMessage').textContent='';$('settingsOverlay').classList.remove('hidden');}
   function closeSettings(){$('settingsOverlay').classList.add('hidden');}
-  $('saveNameBtn').addEventListener('click',async()=>{try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');await currentUser.updateProfile({displayName:name});await db.ref(paths.profiles+'/'+currentUser.uid).update({displayName:name});profile.displayName=name;$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);setPresence();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});const requestRefForUser=db.ref(paths.requests+'/'+roomId+'/'+currentUser.uid);const requestSnap=await requestRefForUser.once('value');if(requestSnap.exists())await requestRefForUser.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name updated.';}catch(error){setError('settingsMessage',friendlyError(error));}});
+  $('saveNameBtn').addEventListener('click',async()=>{try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');await currentUser.updateProfile({displayName:name});await db.ref(paths.profiles+'/'+currentUser.uid).update({displayName:name});profile.displayName=name;$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);setPresence();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name updated.';}catch(error){setError('settingsMessage',friendlyError(error));}});
   $('themeSelect').addEventListener('change',async()=>{try{setTheme($('themeSelect').value);await saveSettingsPatch({theme:$('themeSelect').value});}catch(error){toast(friendlyError(error));}});
   $('presenceToggle').addEventListener('change',async()=>{try{await saveSettingsPatch({presenceVisible:$('presenceToggle').checked});profile.settings.presenceVisible=$('presenceToggle').checked;setPresence();toast('Presence setting saved.');}catch(error){toast(friendlyError(error));}});
   $('notificationsToggle').addEventListener('change',async()=>{try{if($('notificationsToggle').checked&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')$('notificationsToggle').checked=false;}await saveSettingsPatch({notifications:$('notificationsToggle').checked});toast('Notification preference saved.');}catch(error){toast(friendlyError(error));}});
