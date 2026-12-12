@@ -596,6 +596,8 @@
     .verification-note{min-height:58px;padding:13px 14px;margin:18px 0!important;border:1px solid var(--border-color);border-radius:12px;background:rgba(127,127,127,.07);font-size:.9rem;line-height:1.65}
     .verification-box button{width:100%;min-height:48px;border-radius:13px;font-weight:750}
     .verification-box button:disabled{opacity:.58;cursor:not-allowed;transform:none}
+    .verification-retry{margin-bottom:9px;background:var(--accent-glow)!important;color:var(--text)!important;border:1px solid var(--border-color)!important}
+    .verification-retry[hidden]{display:none!important}
     .verification-quiet{margin-top:9px;background:transparent!important;color:var(--text-muted)!important;border:1px solid transparent!important;font-weight:600!important}
     .verification-foot{display:flex;align-items:flex-start;gap:8px;color:var(--text-muted);font-size:.76rem;line-height:1.55;margin-top:15px}
     .verification-foot i{width:7px;height:7px;border-radius:50%;background:#32c987;box-shadow:0 0 12px rgba(50,201,135,.55);flex:0 0 auto;margin-top:5px}
@@ -636,6 +638,7 @@
     <p>Verification email for this account:</p>
     <span class="verification-email" id="verificationEmail">—</span>
     <p class="verification-note" id="verificationNotice" role="status" aria-live="polite">Your account is signed in, but messages and rooms remain locked until your email is verified.</p>
+    <button type="button" class="verification-retry" id="verificationRetryButton" onclick="retrySparkVerification()" hidden>Send verification email</button>
     <button type="button" id="verificationCheckButton" onclick="refreshEmailVerification()">I have verified — continue</button>
     <button type="button" class="verification-quiet" onclick="useAnotherAccount()">Use another account</button>
     <div class="verification-foot"><i></i><span>The verification code is one-time and its validity is managed by Firebase. This app does not automatically send repeated emails.</span></div>
@@ -1006,6 +1009,15 @@
   // Spark-compatible email verification: Firebase Authentication sends the email.
   // No Cloud Function, SMTP password, service-account key, or paid backend is used.
   const verificationEmailSentForUid = new Set();
+  function verificationSentKey(uid) { return "alfachat_verification_sent_v1_" + String(uid || ""); }
+  function wasVerificationEmailSent(uid) {
+    try { return localStorage.getItem(verificationSentKey(uid)) === "1"; }
+    catch (_) { return verificationEmailSentForUid.has(uid); }
+  }
+  function markVerificationEmailSent(uid) {
+    verificationEmailSentForUid.add(uid);
+    try { localStorage.setItem(verificationSentKey(uid), "1"); } catch (_) {}
+  }
 
   function getEmailVerificationActionSettings() {
     // Continue back to the exact current GitHub Pages / Netlify site path.
@@ -1014,16 +1026,47 @@
   }
 
   async function sendSparkEmailVerification(user) {
-    if (!user || user.emailVerified || verificationEmailSentForUid.has(user.uid)) return false;
+    if (!user || user.emailVerified || wasVerificationEmailSent(user.uid)) return false;
     verificationEmailActionBusy = true;
     try {
       await user.sendEmailVerification(getEmailVerificationActionSettings());
-      verificationEmailSentForUid.add(user.uid);
+      markVerificationEmailSent(user.uid);
       currentAuthUser = user;
       showVerificationGate(user, "Firebase accepted the verification email request. Check your inbox and spam folder, then open the Verify Email link.");
       return true;
     } finally {
       verificationEmailActionBusy = false;
+    }
+  }
+
+  // Manual recovery path for an account whose first request failed (for example,
+  // before its website hostname was added to Firebase Authorized domains).
+  // A successful request is remembered on this browser to prevent repeat sends.
+  async function retrySparkVerification() {
+    const user = auth.currentUser || currentAuthUser;
+    const button = document.getElementById("verificationRetryButton");
+    if (!user || user.emailVerified || !button || verificationEmailActionBusy) return;
+    if (wasVerificationEmailSent(user.uid)) {
+      button.hidden = true;
+      setVerificationNotice("A verification email was already requested successfully from this browser. Check your inbox and spam folder.", false);
+      return;
+    }
+    verificationEmailActionBusy = true;
+    button.disabled = true;
+    button.textContent = "Sending…";
+    try {
+      await user.sendEmailVerification(getEmailVerificationActionSettings());
+      markVerificationEmailSent(user.uid);
+      button.hidden = true;
+      setVerificationNotice("Firebase accepted the verification email request. Check your inbox and spam folder.", false);
+    } catch (error) {
+      setVerificationNotice("The email was not sent. " + friendlyAuthError(error) + " Check the Authorized domains setting, then try again.", true);
+    } finally {
+      verificationEmailActionBusy = false;
+      if (!wasVerificationEmailSent(user.uid)) {
+        button.disabled = false;
+        button.textContent = "Try sending verification email again";
+      }
     }
   }
 
@@ -1043,6 +1086,13 @@
     const app = document.querySelector(".app-container");
     const email = document.getElementById("verificationEmail");
     if (email) email.textContent = currentAuthUser?.email || "Email address unavailable";
+    const retryButton = document.getElementById("verificationRetryButton");
+    if (retryButton) {
+      const canRetry = !!nextUser && !nextUser.emailVerified && !wasVerificationEmailSent(nextUser.uid);
+      retryButton.hidden = !canRetry;
+      retryButton.disabled = false;
+      retryButton.textContent = "Send verification email";
+    }
     if (authModal) authModal.style.display = "none";
     if (app) {
       app.setAttribute("inert", "");
