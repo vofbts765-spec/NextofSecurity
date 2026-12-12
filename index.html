@@ -167,6 +167,20 @@
       .composer-wrap .notice{font-size:9px}
     }
 
+
+    .message-actions{display:flex;gap:7px;margin-top:8px;opacity:.86;flex-wrap:wrap}
+    .message-action{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:5px 8px;font-size:9px;font-weight:750}
+    .message-action:hover{border-color:var(--accent);color:var(--text)}
+    .message-action.report{color:var(--blue)}
+    .message-action.block{color:var(--danger)}
+    .blocked-users-list{display:grid;gap:8px;margin-top:9px}
+    .blocked-user-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+    .blocked-user-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+    .blocked-user-row button{flex:0 0 auto;padding:7px 9px;font-size:10px}
+    .report-note{font-size:10px;line-height:1.55;color:var(--muted);margin:0 0 12px}
+    .field textarea{width:100%;min-height:90px;resize:vertical;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:12px;outline:0}
+    .field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,184,91,.1)}
+    @media(max-width:460px){.message-actions{opacity:1}.message-action{padding:6px 9px}.blocked-user-row{align-items:flex-start}}
   </style>
 </head>
 <body data-theme="dark">
@@ -293,6 +307,7 @@
         <div class="setting-card"><h3>Appearance & privacy</h3><p>Choose your theme and presence preference.</p><div class="field"><label for="themeSelect">Theme</label><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></div><label class="switch-row"><span>Show me as online</span><input type="checkbox" id="presenceToggle" checked></label><label class="switch-row"><span>Browser notifications</span><input type="checkbox" id="notificationsToggle"></label></div>
         <div class="setting-card"><h3>Change password</h3><p>Confirm your current password before changing it.</p><div class="field"><label for="currentPassword">Current password</label><div class="password-wrap"><input id="currentPassword" type="password" autocomplete="current-password"><button type="button" class="eye-btn" data-eye="currentPassword">Show</button></div></div><div class="field"><label for="newPassword">New password</label><div class="password-wrap"><input id="newPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="eye-btn" data-eye="newPassword">Show</button></div></div><button class="secondary full" id="changePasswordBtn">Update password</button></div>
         <div class="setting-card"><h3>Change email</h3><p>A recent sign-in is required. A verification email will be sent to the new address.</p><div class="field"><label for="newEmail">New email address</label><input id="newEmail" type="email" autocomplete="email"></div><div class="field"><label for="emailCurrentPassword">Current password</label><div class="password-wrap"><input id="emailCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="eye-btn" data-eye="emailCurrentPassword">Show</button></div></div><button class="secondary full" id="changeEmailBtn">Update email</button></div>
+        <div class="setting-card"><h3>Blocked accounts</h3><p>Members you block will be hidden from your chat view. You can unblock them here at any time.</p><div id="blockedUsersList" class="blocked-users-list"><p class="notice">Loading blocked accounts…</p></div></div>
       </div>
       <div class="setting-card" style="margin-top:12px"><h3>Two-step verification</h3><p>Optional TOTP/SMS multi-factor authentication is deliberately not enabled in this Spark-first build. Firebase MFA requires an Identity Platform upgrade and a separate setup. No inactive security switch is shown.</p><span class="notice">Status: Not enabled</span></div>
       <div class="row" style="margin-top:14px"><button class="secondary" id="resetEmailBtn">Send password reset email</button><button class="danger" id="closeSettingsBtn2">Close</button></div>
@@ -327,6 +342,18 @@
   <!-- Members -->
   <div class="overlay hidden" id="membersOverlay"><section class="dialog"><div class="row"><h2 style="flex:1">Room members</h2><button class="icon-btn" id="closeMembersBtn">✕</button></div><div id="membersList"></div></section></div>
   
+  <!-- Report member -->
+  <div class="overlay hidden" id="reportOverlay">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="reportHeading">
+      <div class="row"><h2 id="reportHeading" style="flex:1">Report member</h2><button class="icon-btn" id="closeReportBtn" type="button" aria-label="Close report dialog">✕</button></div>
+      <p class="report-note" id="reportTargetText">Reports are private and reviewed by the ALFAChat team.</p>
+      <div class="field"><label for="reportReason">Reason</label><select id="reportReason"><option value="spam">Spam or unwanted promotions</option><option value="harassment">Harassment or bullying</option><option value="impersonation">Impersonation</option><option value="inappropriate">Inappropriate content</option><option value="other">Other concern</option></select></div>
+      <div class="field"><label for="reportDetails">Additional details (optional)</label><textarea id="reportDetails" maxlength="500" placeholder="Tell us what happened. Do not include passwords or private information."></textarea></div>
+      <div class="row"><button class="primary" id="submitReportBtn" type="button">Submit report</button><button class="secondary" id="cancelReportBtn" type="button">Cancel</button></div>
+      <div class="error-text" id="reportError" role="status"></div>
+    </section>
+  </div>
+  
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
@@ -353,8 +380,8 @@
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
   const $ = id => document.getElementById(id);
-  const paths = { profiles:'v1/profiles', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence' };
-  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, roomDirectoryRef = null, presenceConnectionRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false;
+  const paths = { profiles:'v1/profiles', publicProfiles:'v1/publicProfiles', blocks:'v1/blocks', reports:'v1/reports', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence' };
+  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, roomDirectoryRef = null, presenceConnectionRef = null, publicProfilesRef = null, blocksRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false, publicNames = {}, blockedUsers = {}, activeMessageRows = [], pendingReport = null;
   const maxFileBytes = 250 * 1024;
 
   function toast(message){ $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3300); }
@@ -443,12 +470,52 @@
       profile={email:user.email,displayName:user.displayName||'ALFA member',createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
       await profileRef.set(profile);
     }else{profile=snapshot.val();profile.settings={theme:'dark',presenceVisible:true,notifications:false,...(profile.settings||{})};if(!snapshot.child('settings').exists())await profileRef.child('settings').set(profile.settings);}
+    const publicProfileRef=db.ref(paths.publicProfiles+'/'+user.uid);
+    const publicProfileSnap=await publicProfileRef.once('value');
+    if(!publicProfileSnap.exists()||publicProfileSnap.child('displayName').val()!==(profile.displayName||user.displayName||'ALFA member')){
+      await publicProfileRef.set({displayName:profile.displayName||user.displayName||'ALFA member',updatedAt:firebase.database.ServerValue.TIMESTAMP});
+    }
+    listenPublicProfiles();listenBlockedUsers();
     $('authOverlay').classList.add('hidden');$('verifyOverlay').classList.add('hidden');$('appShell').hidden=false;
     $('sidebarName').textContent=profile.displayName||user.displayName||'ALFA member';$('sidebarEmail').textContent=user.email||'';$('avatarInitial').textContent=initials(profile.displayName||user.displayName);
     setTheme(profile.settings.theme||'dark'); $('themeSelect').value=profile.settings.theme||'dark'; $('presenceToggle').checked=profile.settings.presenceVisible!==false; $('notificationsToggle').checked=!!profile.settings.notifications;
     setPresence(); listenDirectory(); openGlobalChat();
   }
-  function cleanupListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}if(roomDirectoryRef){roomDirectoryRef.off();roomDirectoryRef=null;}if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}knownMessageIds=new Set();initialMessagesLoaded=false;}
+  function cleanupListeners(){
+    if(messageRef){messageRef.off();messageRef=null;}
+    if(membersRef){membersRef.off();membersRef=null;}
+    if(roomDirectoryRef){roomDirectoryRef.off();roomDirectoryRef=null;}
+    if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}
+    if(publicProfilesRef){publicProfilesRef.off();publicProfilesRef=null;}
+    if(blocksRef){blocksRef.off();blocksRef=null;}
+    knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];publicNames={};blockedUsers={};
+  }
+  function listenPublicProfiles(){
+    if(publicProfilesRef)publicProfilesRef.off();
+    publicProfilesRef=db.ref(paths.publicProfiles);
+    publicProfilesRef.on('value',snap=>{publicNames=snap.val()||{};renderCurrentMessages();if($('settingsOverlay')&&!$('settingsOverlay').classList.contains('hidden'))renderBlockedUsers();});
+  }
+  function listenBlockedUsers(){
+    if(blocksRef)blocksRef.off();
+    blocksRef=db.ref(paths.blocks+'/'+currentUser.uid);
+    blocksRef.on('value',snap=>{blockedUsers=snap.val()||{};renderBlockedUsers();renderCurrentMessages();});
+  }
+  function displayNameFor(uid,fallback='Member'){
+    return publicNames?.[uid]?.displayName || (uid===currentUser?.uid?(profile?.displayName||currentUser?.displayName):'') || fallback;
+  }
+  function isBlocked(uid){return !!(uid&&blockedUsers&&blockedUsers[uid]);}
+  function renderBlockedUsers(){
+    const list=$('blockedUsersList');if(!list)return;list.innerHTML='';
+    const entries=Object.keys(blockedUsers||{});
+    if(!entries.length){const empty=document.createElement('p');empty.className='notice';empty.textContent='You have not blocked anyone.';list.append(empty);return;}
+    entries.forEach(uid=>{
+      const row=document.createElement('div');row.className='blocked-user-row';
+      const name=document.createElement('span');name.textContent=displayNameFor(uid,'ALFAChat member');
+      const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Unblock';
+      button.addEventListener('click',async()=>{button.disabled=true;try{await db.ref(paths.blocks+'/'+currentUser.uid+'/'+uid).remove();toast('Member unblocked.');}catch(error){toast('Could not unblock member: '+friendlyError(error));}finally{button.disabled=false;}});
+      row.append(name,button);list.append(row);
+    });
+  }
   function setTheme(theme){document.body.dataset.theme=theme==='light'?'light':'dark';if($('themeSelect'))$('themeSelect').value=document.body.dataset.theme;}
   async function saveSettingsPatch(patch){if(!currentUser)throw new Error('Sign in first.');profile.settings={...(profile.settings||{}),...patch};await db.ref(paths.profiles+'/'+currentUser.uid+'/settings').update(patch);}
   function setPresence(){if(!currentUser)return;const ref=db.ref(paths.presence+'/'+currentUser.uid);if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}if(profile?.settings?.presenceVisible===false){ref.remove().catch(()=>{});return;}presenceConnectionRef=db.ref('.info/connected');presenceConnectionRef.on('value',snap=>{if(snap.val()===true&&currentUser){ref.onDisconnect().remove();ref.set({displayName:profile.displayName||currentUser.displayName||'Member',lastChanged:firebase.database.ServerValue.TIMESTAMP});}});}
@@ -525,14 +592,106 @@
   }
   function stopRoomListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}}
   function openGlobalChat(){stopRoomListeners();currentRoom='global';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';$('membersBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');loadMessages(db.ref(paths.global));renderRooms();}
-  function loadMessages(ref){if(messageRef)messageRef.off();knownMessageIds=new Set();initialMessagesLoaded=false;const box=$('messages');box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>Loading messages…</b></div>';messageRef=ref.limitToLast(100);messageRef.on('value',snap=>{const freshIds=new Set();box.innerHTML='';if(!snap.exists()){box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>No messages yet</b><p>Start the conversation.</p></div>';knownMessageIds=freshIds;initialMessagesLoaded=true;return;}snap.forEach(child=>{freshIds.add(child.key);const data=child.val();if(initialMessagesLoaded&&!knownMessageIds.has(child.key)&&data?.uid!==currentUser.uid)notifyIncoming(data);renderMessage(child.key,data);});knownMessageIds=freshIds;initialMessagesLoaded=true;box.scrollTop=box.scrollHeight;},error=>toast('Could not load messages: '+friendlyError(error)));}
-  function notifyIncoming(data){if(!profile?.settings?.notifications||document.visibilityState==='visible'||!('Notification'in window)||Notification.permission!=='granted')return;const body=data?.text?String(data.text).slice(0,120):'Sent an attachment';try{const notification=new Notification('ALFAChat · '+(data.displayName||'New message'),{body,tag:'alfachat-message'});notification.onclick=()=>{window.focus();notification.close();};}catch(_){/* Browser notifications are optional. */}}
-  function renderMessage(id,data){if(!data)return;const box=$('messages');const item=document.createElement('article');item.className='message'+(data.uid===currentUser.uid?' mine':'');item.dataset.messageId=id;
-    const head=document.createElement('div');head.className='message-head';const name=document.createElement('b');name.textContent=data.displayName||'Member';const time=document.createElement('time');time.textContent=new Date(data.createdAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});head.append(name,time);
-    if(data.uid===currentUser.uid){const del=document.createElement('button');del.className='message-delete';del.textContent='Delete';del.addEventListener('click',()=>deleteMessage(id));head.append(del);}item.append(head);
+  function loadMessages(ref){
+    if(messageRef)messageRef.off();
+    knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];
+    const box=$('messages');box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>Loading messages…</b></div>';
+    messageRef=ref.limitToLast(100);
+    messageRef.on('value',snap=>{
+      const freshIds=new Set();activeMessageRows=[];
+      snap.forEach(child=>{
+        freshIds.add(child.key);const data=child.val();
+        activeMessageRows.push({id:child.key,data});
+        if(initialMessagesLoaded&&!knownMessageIds.has(child.key)&&data?.uid!==currentUser.uid&&!isBlocked(data?.uid))notifyIncoming(data);
+      });
+      knownMessageIds=freshIds;initialMessagesLoaded=true;renderCurrentMessages();
+      box.scrollTop=box.scrollHeight;
+    },error=>toast('Could not load messages: '+friendlyError(error)));
+  }
+  function renderCurrentMessages(){
+    const box=$('messages');if(!box||!currentUser)return;
+    box.innerHTML='';
+    const visible=activeMessageRows.filter(row=>row?.data&&!isBlocked(row.data.uid));
+    if(!visible.length){
+      const empty=document.createElement('div');empty.className='empty-state';
+      const icon=document.createElement('div');icon.className='empty-icon';icon.textContent='✦';
+      const title=document.createElement('b');title.textContent=activeMessageRows.length?'Messages from blocked members are hidden':'No messages yet';
+      const detail=document.createElement('p');detail.textContent=activeMessageRows.length?'Manage blocked accounts in Account Settings.':'Start the conversation.';
+      empty.append(icon,title,detail);box.append(empty);return;
+    }
+    visible.forEach(row=>renderMessage(row.id,row.data));
+  }
+  function notifyIncoming(data){if(!profile?.settings?.notifications||document.visibilityState==='visible'||!('Notification'in window)||Notification.permission!=='granted'||isBlocked(data?.uid))return;const body=data?.text?String(data.text).slice(0,120):'Sent an attachment';try{const notification=new Notification('ALFAChat · '+displayNameFor(data?.uid,data.displayName||'New message'),{body,tag:'alfachat-message'});notification.onclick=()=>{window.focus();notification.close();};}catch(_){/* Browser notifications are optional. */}}
+  function renderMessage(id,data){
+    if(!data||isBlocked(data.uid))return;
+    const box=$('messages');const item=document.createElement('article');item.className='message'+(data.uid===currentUser.uid?' mine':'');item.dataset.messageId=id;
+    const head=document.createElement('div');head.className='message-head';
+    const name=document.createElement('b');name.textContent=displayNameFor(data.uid,data.displayName||'Member');
+    const time=document.createElement('time');time.textContent=new Date(data.createdAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    head.append(name,time);
+    if(data.uid===currentUser.uid){
+      const del=document.createElement('button');del.className='message-delete';del.textContent='Delete';del.addEventListener('click',()=>deleteMessage(id));head.append(del);
+    }
+    item.append(head);
+    if(data.uid!==currentUser.uid){
+      const actions=document.createElement('div');actions.className='message-actions';
+      const report=document.createElement('button');report.type='button';report.className='message-action report';report.textContent='Report';report.setAttribute('aria-label','Report '+displayNameFor(data.uid,'member'));
+      report.addEventListener('click',()=>openReportDialog(data.uid,id,displayNameFor(data.uid,data.displayName||'member')));
+      const block=document.createElement('button');block.type='button';block.className='message-action block';block.textContent='Block';block.setAttribute('aria-label','Block '+displayNameFor(data.uid,'member'));
+      block.addEventListener('click',()=>blockMember(data.uid,displayNameFor(data.uid,data.displayName||'member')));
+      actions.append(report,block);item.append(actions);
+    }
     if(data.text){const text=document.createElement('div');text.className='message-text';text.textContent=data.text;item.append(text);}
-    if(data.fileData){const wrap=document.createElement('div');wrap.className='attachment';if(data.kind==='image'){const a=document.createElement('a');a.href=data.fileData;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=data.fileData;img.alt=data.fileName||'Shared image';a.append(img);wrap.append(a);}else if(data.kind==='video'){const video=document.createElement('video');video.src=data.fileData;video.controls=true;video.preload='metadata';wrap.append(video);}else if(data.kind==='audio'){const audio=document.createElement('audio');audio.src=data.fileData;audio.controls=true;wrap.append(audio);}else{const a=document.createElement('a');a.className='file-link';a.href=data.fileData;a.download=data.fileName||'attachment';a.textContent='Download '+(data.fileName||'attachment');wrap.append(a);}item.append(wrap);}
+    if(data.fileData){
+      const wrap=document.createElement('div');wrap.className='attachment';
+      if(data.kind==='image'){const a=document.createElement('a');a.href=data.fileData;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=data.fileData;img.alt=data.fileName||'Shared image';a.append(img);wrap.append(a);}
+      else if(data.kind==='video'){const video=document.createElement('video');video.src=data.fileData;video.controls=true;video.preload='metadata';wrap.append(video);}
+      else if(data.kind==='audio'){const audio=document.createElement('audio');audio.src=data.fileData;audio.controls=true;wrap.append(audio);}
+      else{const a=document.createElement('a');a.className='file-link';a.href=data.fileData;a.download=data.fileName||'attachment';a.textContent='Download '+(data.fileName||'attachment');wrap.append(a);}
+      item.append(wrap);
+    }
     box.append(item);
+  }
+  async function blockMember(uid,name){
+    if(!currentUser||!uid||uid===currentUser.uid)return;
+    if(isBlocked(uid))return;
+    if(!confirm('Block '+(name||'this member')+'? Their messages will be hidden from your view. You can unblock them in Account Settings.'))return;
+    try{
+      await db.ref(paths.blocks+'/'+currentUser.uid+'/'+uid).set({blockedAt:firebase.database.ServerValue.TIMESTAMP});
+      toast((name||'Member')+' blocked. Their messages are now hidden from your view.');
+    }catch(error){toast('Could not block member: '+friendlyError(error));}
+  }
+  function openReportDialog(uid,messageId,name){
+    if(!uid||uid===currentUser?.uid)return;
+    pendingReport={targetUid:uid,messageId:String(messageId||''),roomId:currentRoom||'global',targetName:name||'member'};
+    $('reportTargetText').textContent='Reporting '+(name||'this member')+'. Reports are private and submitted for review.';
+    $('reportReason').value='spam';$('reportDetails').value='';setError('reportError','');
+    $('reportOverlay').classList.remove('hidden');
+  }
+  async function submitReport(){
+    if(!pendingReport||!currentUser)return;
+    const {targetUid,messageId,roomId}=pendingReport;
+    if(targetUid===currentUser.uid){setError('reportError','You cannot report your own account.');return;}
+    const reason=$('reportReason').value;
+    const details=$('reportDetails').value.trim().slice(0,500);
+    const allowedReasons=new Set(['spam','harassment','impersonation','inappropriate','other']);
+    if(!allowedReasons.has(reason)){setError('reportError','Choose a valid report reason.');return;}
+    const button=$('submitReportBtn');button.disabled=true;setError('reportError','');
+    try{
+      const reportRef=db.ref(paths.reports+'/'+targetUid+'/'+currentUser.uid);
+      await reportRef.set({
+        reporterUid:currentUser.uid,targetUid,messageId:messageId.slice(0,120),
+        roomId:String(roomId).slice(0,50),reason,details,
+        createdAt:firebase.database.ServerValue.TIMESTAMP
+      });
+      $('reportOverlay').classList.add('hidden');pendingReport=null;
+      toast('Report submitted. Thank you for helping keep ALFAChat safe.');
+    }catch(error){
+      const detail=String(error?.code||'')==='PERMISSION_DENIED'
+        ?'This report could not be submitted. You may already have reported this member.'
+        :friendlyError(error);
+      setError('reportError',detail);
+    }finally{button.disabled=false;}
   }
   function activeMessageRef(){return currentRoom==='global'?db.ref(paths.global):db.ref(paths.roomMessages+'/'+currentRoom);}
   async function sendPayload(payload){if(!currentUser||!currentUser.emailVerified){toast('Verify your email before chatting.');return;}const ref=activeMessageRef();const record={uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',createdAt:firebase.database.ServerValue.TIMESTAMP,...payload};await ref.push(record);}
@@ -650,7 +809,7 @@
     Object.values(members).forEach(member=>{
       const row=document.createElement('div');row.className='member-line';
       const label=document.createElement('span');
-      label.textContent=(member.displayName||'Member')+(member.uid===room.ownerUid?' · Admin':'')+(onlineUsers[member.uid]?' · Online':' · Offline');
+      label.textContent=displayNameFor(member.uid,member.displayName||'Member')+(member.uid===room.ownerUid?' · Admin':'')+(onlineUsers[member.uid]?' · Online':' · Offline');
       row.append(label);
       if(room.ownerUid===currentUser.uid&&member.uid!==currentUser.uid){
         const kick=document.createElement('button');kick.className='danger';kick.textContent='Remove member';
@@ -669,6 +828,10 @@
     $('membersOverlay').classList.remove('hidden');
   }
   $('membersBtn').addEventListener('click',()=>showMembers().catch(error=>toast(friendlyError(error))));$('closeMembersBtn').addEventListener('click',()=>$('membersOverlay').classList.add('hidden'));
+  $('closeReportBtn').addEventListener('click',()=>{$('reportOverlay').classList.add('hidden');pendingReport=null;});
+  $('cancelReportBtn').addEventListener('click',()=>{$('reportOverlay').classList.add('hidden');pendingReport=null;});
+  $('submitReportBtn').addEventListener('click',submitReport);
+
   $('clearRoomBtn').addEventListener('click',async()=>{
     const id=currentRoom;const room=roomDirectory[id];if(id==='global'||!room||room.ownerUid!==currentUser.uid)return;
     if(!confirm('Permanently delete this group, its messages, password and membership list? This cannot be undone.'))return;
@@ -703,9 +866,9 @@
   $('openSettingsFromSpace').addEventListener('click',openSettings);
   window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width: 850px)').matches){$('workspace').classList.remove('mobile-tab-hidden');$('mySpaceView').hidden=true;}});
   $('settingsBtn').addEventListener('click',openSettings);$('closeSettingsBtn').addEventListener('click',closeSettings);$('closeSettingsBtn2').addEventListener('click',closeSettings);
-  function openSettings(){$('settingsName').value=profile.displayName||currentUser.displayName||'';$('newEmail').value='';$('currentPassword').value='';$('newPassword').value='';$('emailCurrentPassword').value='';$('settingsMessage').textContent='';$('settingsOverlay').classList.remove('hidden');}
+  function openSettings(){$('settingsName').value=profile.displayName||currentUser.displayName||'';$('newEmail').value='';$('currentPassword').value='';$('newPassword').value='';$('emailCurrentPassword').value='';$('settingsMessage').textContent='';renderBlockedUsers();$('settingsOverlay').classList.remove('hidden');}
   function closeSettings(){$('settingsOverlay').classList.add('hidden');}
-  $('saveNameBtn').addEventListener('click',async()=>{try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');await currentUser.updateProfile({displayName:name});await db.ref(paths.profiles+'/'+currentUser.uid).update({displayName:name});profile.displayName=name;$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);$('mySpaceName').textContent=name;$('mySpaceAvatar').textContent=initials(name);setPresence();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name updated.';}catch(error){setError('settingsMessage',friendlyError(error));}});
+  $('saveNameBtn').addEventListener('click',async()=>{const button=$('saveNameBtn');button.disabled=true;try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');const previousName=profile.displayName||currentUser.displayName||'Member';if(name===previousName){$('settingsMessage').textContent='Your display name is already up to date.';return;}await currentUser.updateProfile({displayName:name});const updates={};updates[paths.profiles+'/'+currentUser.uid+'/displayName']=name;updates[paths.publicProfiles+'/'+currentUser.uid+'/displayName']=name;updates[paths.publicProfiles+'/'+currentUser.uid+'/updatedAt']=firebase.database.ServerValue.TIMESTAMP;try{await db.ref().update(updates);}catch(error){await currentUser.updateProfile({displayName:previousName}).catch(()=>{});throw error;}profile.displayName=name;publicNames[currentUser.uid]={...(publicNames[currentUser.uid]||{}),displayName:name};$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);$('mySpaceName').textContent=name;$('mySpaceAvatar').textContent=initials(name);setPresence();renderCurrentMessages();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name changed. Your previous messages now show your updated name.';toast('Display name changed. Your previous messages will automatically show your updated name.');}catch(error){setError('settingsMessage',friendlyError(error));}finally{button.disabled=false;}});
   $('themeSelect').addEventListener('change',async()=>{try{setTheme($('themeSelect').value);await saveSettingsPatch({theme:$('themeSelect').value});}catch(error){toast(friendlyError(error));}});
   $('presenceToggle').addEventListener('change',async()=>{try{await saveSettingsPatch({presenceVisible:$('presenceToggle').checked});profile.settings.presenceVisible=$('presenceToggle').checked;setPresence();toast('Presence setting saved.');}catch(error){toast(friendlyError(error));}});
   $('notificationsToggle').addEventListener('change',async()=>{try{if($('notificationsToggle').checked&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')$('notificationsToggle').checked=false;}await saveSettingsPatch({notifications:$('notificationsToggle').checked});toast('Notification preference saved.');}catch(error){toast(friendlyError(error));}});
