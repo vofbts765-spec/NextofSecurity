@@ -603,9 +603,47 @@
     .verification-foot i{width:7px;height:7px;border-radius:50%;background:#32c987;box-shadow:0 0 12px rgba(50,201,135,.55);flex:0 0 auto;margin-top:5px}
     @media(max-width:520px){.verification-overlay{padding:14px}.verification-box{border-radius:20px;padding:23px 19px}.verification-symbol{width:52px;height:52px}}
 
+
+/* One-page Firebase email action handler. */
+#firebaseActionOverlay{display:none;position:fixed;inset:0;z-index:30000;align-items:center;justify-content:center;padding:20px;background:rgba(3,7,18,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#firebaseActionOverlay .fa-card{width:min(94vw,490px);padding:clamp(24px,5vw,34px);border-radius:23px;background:linear-gradient(150deg,#152033,#080e18);border:1px solid rgba(239,198,109,.35);box-shadow:0 28px 90px rgba(0,0,0,.62);color:#edf2f7}
+#firebaseActionOverlay .fa-brand{font-size:11px;font-weight:850;letter-spacing:.2em;color:#efc66d;margin-bottom:22px}
+#firebaseActionOverlay h1{font-size:clamp(24px,5vw,31px);line-height:1.2;margin:0 0 12px;color:#f5f7fa}
+#firebaseActionOverlay p{color:#b8c4d6;line-height:1.65;margin:0 0 12px;overflow-wrap:anywhere}
+#firebaseActionOverlay .fa-status{margin:18px 0;padding:13px 14px;min-height:48px;border:1px solid #344258;border-radius:12px;background:rgba(255,255,255,.04);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#firebaseActionOverlay .fa-status.good{border-color:rgba(85,214,165,.4);color:#65dfb2}
+#firebaseActionOverlay .fa-status.bad{border-color:rgba(255,130,130,.4);color:#ff9b9b}
+#firebaseActionOverlay .fa-email{display:block;color:#efc66d;font-weight:750;overflow-wrap:anywhere;margin:8px 0 14px}
+#firebaseActionOverlay button,#firebaseActionOverlay a.fa-button{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;border:1px solid #efc66d;border-radius:12px;background:#efc66d;color:#15120a;font-weight:800;text-decoration:none;cursor:pointer;margin-top:10px}
+#firebaseActionOverlay button:disabled{opacity:.55;cursor:wait}
+#firebaseActionOverlay .fa-secondary{background:transparent;color:#edf2f7;border-color:#344258}
+#firebaseActionOverlay .fa-field{display:block;width:100%;min-height:47px;padding:11px 13px;margin:8px 0 13px;border:1px solid #344258;border-radius:11px;background:#0a111d;color:#f5f7fa;font:inherit}
+#firebaseActionOverlay[hidden]{display:none!important}
+
 </style>
 </head>
 <body>
+
+<!-- This same index.html is also the Firebase email action handler. -->
+<div id="firebaseActionOverlay" role="dialog" aria-modal="true" aria-labelledby="firebaseActionTitle" hidden>
+  <section class="fa-card">
+    <div class="fa-brand">ALFACHAT · ACCOUNT SECURITY</div>
+    <h1 id="firebaseActionTitle">Complete your email action</h1>
+    <p id="firebaseActionIntro">Checking the Firebase email action link…</p>
+    <span id="firebaseActionEmail" class="fa-email" hidden></span>
+    <div id="firebaseActionStatus" class="fa-status" role="status" aria-live="polite">Checking link…</div>
+    <button id="firebaseActionButton" type="button" hidden>Verify this email</button>
+    <form id="firebaseResetForm" hidden>
+      <label for="firebaseNewPassword">New password</label>
+      <input id="firebaseNewPassword" class="fa-field" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="firebaseConfirmPassword">Confirm new password</label>
+      <input id="firebaseConfirmPassword" class="fa-field" type="password" autocomplete="new-password" minlength="12" required>
+      <button id="firebaseResetButton" type="submit">Save new password</button>
+    </form>
+    <a id="firebaseActionReturn" class="fa-button fa-secondary" href="#" hidden>Return to ALFAChat</a>
+  </section>
+</div>
+
 
 <!-- Firebase Authentication: users sign in with their own verified email account -->
 <div class="modal-overlay" id="authModal" style="display:flex;">
@@ -919,6 +957,201 @@
   const firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
   const database = firebase.database(firebaseApp);
   const auth = firebase.auth(firebaseApp);
+
+  // One-page Firebase email action handler. Firebase Authentication email
+  // templates must point their custom Action URL to this deployed index.html.
+  const firebaseActionParams = new URLSearchParams(window.location.search);
+  const firebaseActionMode = firebaseActionParams.get("mode") || "";
+  const firebaseActionCode = firebaseActionParams.get("oobCode") || "";
+  const firebaseActionApiKey = firebaseActionParams.get("apiKey") || "";
+  const firebaseActionRequested = !!(firebaseActionMode || firebaseActionCode);
+
+  function setFirebaseActionStatus(message, kind = "") {
+    const el = document.getElementById("firebaseActionStatus");
+    if (!el) return;
+    el.textContent = message;
+    el.className = "fa-status" + (kind ? " " + kind : "");
+  }
+
+  function showFirebaseActionReturn() {
+    const link = document.getElementById("firebaseActionReturn");
+    if (link) {
+      link.href = window.location.pathname;
+      link.hidden = false;
+    }
+  }
+
+  function friendlyFirebaseActionError(error) {
+    const code = String(error?.code || "");
+    const messages = {
+      "auth/expired-action-code": "This verification link has expired. Request a new verification email when Firebase allows it.",
+      "auth/invalid-action-code": "This link is invalid or has already been used. Request a new verification email when Firebase allows it.",
+      "auth/user-disabled": "This Firebase account has been disabled.",
+      "auth/user-not-found": "The account for this verification link was not found.",
+      "auth/invalid-api-key": "This email link belongs to a different Firebase project or uses an invalid API key.",
+      "auth/operation-not-allowed": "This email action is not enabled for this Firebase project. Check Authentication settings."
+    };
+    return messages[code] || error?.message || "Firebase could not complete this email action.";
+  }
+
+  async function initializeFirebaseEmailAction() {
+    if (!firebaseActionRequested) return;
+    const overlay = document.getElementById("firebaseActionOverlay");
+    const title = document.getElementById("firebaseActionTitle");
+    const intro = document.getElementById("firebaseActionIntro");
+    const emailEl = document.getElementById("firebaseActionEmail");
+    const actionButton = document.getElementById("firebaseActionButton");
+    const resetForm = document.getElementById("firebaseResetForm");
+    overlay.hidden = false;
+    overlay.style.display = "flex";
+
+    // Keep the one-time code in memory only; remove it from the visible URL/history.
+    try { history.replaceState(null, "", window.location.pathname); } catch (_) {}
+
+    if (!firebaseActionCode) {
+      title.textContent = "Incomplete email link";
+      intro.textContent = "The Firebase action link did not include its one-time code.";
+      setFirebaseActionStatus("Open the newest Firebase email and use the complete link.", "bad");
+      return;
+    }
+    if (firebaseActionApiKey && firebaseActionApiKey !== firebaseConfig.apiKey) {
+      title.textContent = "Wrong Firebase project";
+      intro.textContent = "This email link was generated for a different Firebase project.";
+      setFirebaseActionStatus("The link API key does not match ALFAChat project chat-b15e6. Do not continue with this link.", "bad");
+      return;
+    }
+
+    let actionInfo;
+    try {
+      actionInfo = await auth.checkActionCode(firebaseActionCode);
+    } catch (error) {
+      title.textContent = "Invalid or expired link";
+      intro.textContent = "Firebase could not validate this email action.";
+      setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad");
+      return;
+    }
+
+    const actionEmail = String(actionInfo?.data?.email || "").trim();
+    const normalizeEmail = value => String(value || "").trim().toLowerCase();
+    if (actionEmail) {
+      emailEl.textContent = actionEmail;
+      emailEl.hidden = false;
+    }
+
+    if (firebaseActionMode === "verifyEmail") {
+      title.textContent = "Verify your email address";
+      intro.textContent = "Firebase has checked this one-time link. Confirm the exact email address below to complete verification.";
+      if (!actionEmail) {
+        setFirebaseActionStatus("Firebase did not return the target email address for this link. Verification was not applied.", "bad");
+        return;
+      }
+      if (auth.currentUser?.email && normalizeEmail(auth.currentUser.email) !== normalizeEmail(actionEmail)) {
+        setFirebaseActionStatus(`This link belongs to ${actionEmail}, but this browser is signed in as ${auth.currentUser.email}. Sign out of the other account before continuing, then open this link again.`, "bad");
+        return;
+      }
+      setFirebaseActionStatus(`This link is for ${actionEmail}. Press the button below to apply the verification code to that exact email address.`);
+      actionButton.textContent = "Verify this email address";
+      actionButton.hidden = false;
+      actionButton.addEventListener("click", async () => {
+        actionButton.disabled = true;
+        actionButton.textContent = "Verifying…";
+        try {
+          await auth.applyActionCode(firebaseActionCode);
+          let sessionVerified = false;
+          const active = auth.currentUser;
+          if (active && normalizeEmail(active.email) === normalizeEmail(actionEmail)) {
+            for (let attempt = 0; attempt < 5; attempt++) {
+              await active.reload();
+              const latest = auth.currentUser || active;
+              const token = await latest.getIdTokenResult(true);
+              if (latest.emailVerified === true && token?.claims?.email_verified === true) {
+                sessionVerified = true;
+                break;
+              }
+              if (attempt < 4) await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
+          title.textContent = "Email verification completed";
+          intro.textContent = "Firebase accepted and applied the one-time verification code.";
+          setFirebaseActionStatus(sessionVerified
+            ? `${actionEmail} is verified in Firebase Authentication. Return to ALFAChat; your verified session is ready.`
+            : `${actionEmail} was verified by Firebase. Sign in to ALFAChat using this exact email address so it can load the new verified status.`, "good");
+          actionButton.hidden = true;
+          showFirebaseActionReturn();
+        } catch (error) {
+          setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad");
+          actionButton.disabled = false;
+          actionButton.textContent = "Try verification again";
+        }
+      });
+      return;
+    }
+
+    if (firebaseActionMode === "resetPassword") {
+      title.textContent = "Reset your password";
+      intro.textContent = "Choose a new password for the account shown below.";
+      try {
+        const email = await auth.verifyPasswordResetCode(firebaseActionCode);
+        emailEl.textContent = email;
+        emailEl.hidden = false;
+        setFirebaseActionStatus(`Password reset request validated for ${email}.`);
+        resetForm.hidden = false;
+        resetForm.addEventListener("submit", async event => {
+          event.preventDefault();
+          const password = document.getElementById("firebaseNewPassword").value;
+          const confirmation = document.getElementById("firebaseConfirmPassword").value;
+          if (password.length < 12) return setFirebaseActionStatus("Use at least 12 characters for the new password.", "bad");
+          if (password !== confirmation) return setFirebaseActionStatus("The passwords do not match.", "bad");
+          const button = document.getElementById("firebaseResetButton");
+          button.disabled = true;
+          try {
+            await auth.confirmPasswordReset(firebaseActionCode, password);
+            title.textContent = "Password updated";
+            intro.textContent = "Your Firebase password has been changed.";
+            setFirebaseActionStatus(`Password reset completed for ${email}. Return to ALFAChat and sign in.`, "good");
+            resetForm.hidden = true;
+            showFirebaseActionReturn();
+          } catch (error) {
+            setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad");
+            button.disabled = false;
+          }
+        });
+      } catch (error) { setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad"); }
+      return;
+    }
+
+    if (firebaseActionMode === "recoverEmail") {
+      title.textContent = "Recover email address";
+      intro.textContent = "Firebase validated an email recovery request.";
+      setFirebaseActionStatus(actionEmail ? `This action affects ${actionEmail}. Press confirm to apply it.` : "Press confirm to apply this recovery action.");
+      actionButton.textContent = "Confirm email recovery";
+      actionButton.hidden = false;
+      actionButton.addEventListener("click", async () => {
+        actionButton.disabled = true;
+        try {
+          await auth.applyActionCode(firebaseActionCode);
+          title.textContent = "Email recovery completed";
+          setFirebaseActionStatus("The email recovery action was applied by Firebase.", "good");
+          actionButton.hidden = true;
+          showFirebaseActionReturn();
+        } catch (error) {
+          setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad");
+          actionButton.disabled = false;
+        }
+      });
+      return;
+    }
+
+    title.textContent = "Unsupported email action";
+    intro.textContent = "This Firebase email action is not supported by ALFAChat.";
+    setFirebaseActionStatus(`Unsupported action mode: ${firebaseActionMode || "missing"}.`, "bad");
+  }
+
+  if (firebaseActionRequested) {
+    initializeFirebaseEmailAction().catch(error => {
+      setFirebaseActionStatus(friendlyFirebaseActionError(error), "bad");
+    });
+  }
   const V2_ROOT = "v2/";
   const db = (path) => database.ref(V2_ROOT + String(path || "").replace(/^\/+/, ""));
   const messagesBox = document.getElementById("messagesBox");
@@ -1008,16 +1241,15 @@
     return { api, modularAuth, user };
   }
 
-  // Use Firebase's built-in hosted email action handler.
-  // Do not pass ActionCodeSettings or a continueUrl. In Firebase Authentication
-  // → Templates, restore the default action URL and remove any old custom URL.
-  // The Firebase-hosted handler completes verification; this app then reloads
-  // the user record and force-refreshes the ID token before opening chat.
+  // Firebase email action links are handled by this same index.html page.
+  // Set Authentication → Templates → Email address verification → Customize
+  // action URL to the deployed index.html URL. The handler applies oobCode with
+  // auth.applyActionCode(), then the app reloads the user and ID token.
   let verificationSendBlockedForSession = false;
 
   // Refresh the Firebase user record and then force-refresh its ID token.
   // RTDB Rules evaluate the email_verified claim, so both values must agree.
-  async function readFreshVerificationState(user) {
+  async function readFreshVerificationState(user, retryUnverified = 1) {
     if (!user) throw new Error("No signed-in Firebase account was found.");
     await user.reload();
     let activeUser = (auth.currentUser && auth.currentUser.uid === user.uid) ? auth.currentUser : user;
@@ -1033,7 +1265,7 @@
       }
       // If Firebase has updated the account record but the token claim has not
       // propagated yet, refresh once more rather than showing a false failure.
-      if (userRecordVerified && !tokenClaimVerified && attempt < 4) {
+      if (attempt < Math.max(1, retryUnverified) - 1) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         await activeUser.reload();
         activeUser = (auth.currentUser && auth.currentUser.uid === user.uid) ? auth.currentUser : activeUser;
@@ -1070,10 +1302,10 @@
     verificationEmailActionBusy = true;
     refreshVerificationRetryButton(user);
     try {
-      // No custom action URL or continue URL: use the Firebase-hosted default handler.
+      // The Firebase Console email template routes the action link to this index.html handler.
       await user.sendEmailVerification();
       currentAuthUser = user;
-      showVerificationGate(user, "Firebase accepted the verification email request. Open the newest email and complete verification on the Firebase page. Then return to this ALFAChat tab; the status will refresh automatically, or press I have verified — continue.");
+      showVerificationGate(user, "Firebase accepted the verification email request. Open the newest email. Its link returns to this same ALFAChat page, where you must confirm the exact email and press Verify this email address. Then return here and press I have verified — continue.");
       return true;
     } catch (error) {
       if (error?.code === "auth/too-many-requests") {
@@ -1081,7 +1313,7 @@
         verificationSendBlockedForSession = true;
         showVerificationGate(user, "Firebase has temporarily limited email requests for this account or device. This is a Firebase server-side limit, not a database Rules setting. Stop requesting emails until Firebase allows it again.", true);
       } else if (error?.code === "auth/unauthorized-continue-uri" || error?.code === "auth/invalid-continue-uri") {
-        showVerificationGate(user, "Firebase rejected the email action URL. In Authentication → Templates → Email address verification, restore the Firebase default action handler and remove any old custom verify.html URL. Do not add a custom continue URL in this app.", true);
+        showVerificationGate(user, "Firebase rejected the email action URL. Check Authentication → Templates → Email address verification and set Customize action URL to this deployed ALFAChat index.html page. Ensure its hostname is in Authorized domains.", true);
       } else {
         showVerificationGate(user, "Firebase did not accept the verification request: " + friendlyAuthError(error), true);
       }
@@ -1566,7 +1798,7 @@
     if (button) { button.disabled = true; button.textContent = "Checking…"; }
     try {
       // Reload first, then force-refresh the ID token BEFORE making the gate decision.
-      const state = await readFreshVerificationState(user);
+      const state = await readFreshVerificationState(user, 5);
       currentAuthUser = state.user;
       if (state.verified) {
         await finishVerifiedLogin(state.user, state);
@@ -1576,7 +1808,7 @@
       } else {
         const details = state.userRecordVerified && !state.tokenClaimVerified
           ? `Firebase account ${state.user.email || "this account"} is verified, but its refreshed ID token does not yet contain email_verified=true. Wait briefly and press Check again; if it persists, sign out and sign in once. No database rule can create this Auth claim.`
-          : `Firebase still reports ${state.user.email || "this account"} as unverified (User.emailVerified=${state.userRecordVerified}; token email_verified=${state.tokenClaimVerified}). Confirm that the link verified this exact email address.`;
+          : `Firebase still reports ${state.user.email || "this account"} as unverified (User.emailVerified=${state.userRecordVerified}; token email_verified=${state.tokenClaimVerified}). The email action must be completed on this same index.html page using its Verify button; Database Rules cannot change this Auth status.`;
         showVerificationGate(state.user, details, true);
       }
     } catch (error) {
