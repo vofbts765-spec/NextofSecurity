@@ -582,7 +582,25 @@
     #reauthPasswordModal .modal-cancel-btn { background:rgba(120,130,150,.16) !important; color:var(--text-main) !important; border:1px solid var(--border-color) !important; }
     @media (max-width:420px) { #reauthPasswordModal .modal-action-row { flex-direction:column; } }
 
-  </style>
+  
+
+    /* Email verification gate: signed-in but unverified users remain in a limited state. */
+    .verification-overlay{z-index:10050;padding:22px;background:rgba(3,7,18,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    .verification-box{width:min(94vw,470px);padding:clamp(24px,5vw,34px);border-radius:24px;background:linear-gradient(150deg,var(--bg-card),rgba(7,13,23,.98));border:1px solid var(--border-color);box-shadow:0 28px 90px rgba(0,0,0,.58),0 0 42px var(--accent-glow);text-align:left}
+    .verification-symbol{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;margin:0 0 20px;background:var(--accent-glow);border:1px solid var(--border-color);color:var(--accent);font-size:27px}
+    .verification-box h2{margin:0 0 10px;color:var(--text);font-size:clamp(23px,5vw,29px);line-height:1.15}
+    .verification-box p{line-height:1.65;color:var(--text-muted);margin:0 0 13px}
+    .verification-email{display:block;max-width:100%;overflow-wrap:anywhere;color:var(--accent);font-weight:700;margin:4px 0 14px}
+    .verification-note{min-height:44px;padding:11px 13px;margin:18px 0!important;border:1px solid var(--border-color);border-radius:12px;background:rgba(127,127,127,.07);font-size:.88rem}
+    .verification-box button{width:100%;min-height:46px;border-radius:13px;font-weight:750}
+    .verification-box button:disabled{opacity:.58;cursor:not-allowed;transform:none}
+    .verification-secondary{margin-top:10px;background:transparent!important;color:var(--accent)!important;border:1px solid var(--border-color)!important}
+    .verification-quiet{margin-top:8px;background:transparent!important;color:var(--text-muted)!important;border:1px solid transparent!important;font-weight:600!important}
+    .verification-foot{display:flex;align-items:center;gap:8px;color:var(--text-muted);font-size:.76rem;margin-top:15px}
+    .verification-foot i{width:7px;height:7px;border-radius:50%;background:#32c987;box-shadow:0 0 12px rgba(50,201,135,.55);flex:0 0 auto}
+    @media(max-width:520px){.verification-overlay{padding:14px}.verification-box{border-radius:20px;padding:23px 19px}.verification-symbol{width:52px;height:52px}}
+
+</style>
 </head>
 <body>
 
@@ -592,7 +610,7 @@
     <div class="auth-brand-mark">A<span>·</span></div>
     <p class="settings-kicker">ALFACHAT ACCOUNT</p>
     <h2 id="authHeading">Welcome back</h2>
-    <p id="authSubheading">Sign in to continue to your conversations.</p>
+    <p id="authSubheading">Sign in to continue. New accounts need email verification before chat access is enabled.</p>
     <div class="auth-mode-switch">
       <button type="button" id="authLoginMode" class="active" onclick="setAuthMode('login')">Sign in</button>
       <button type="button" id="authRegisterMode" onclick="setAuthMode('register')">Create account</button>
@@ -606,6 +624,23 @@
       <button type="button" onclick="sendPasswordReset()">Forgot password?</button>
       <button type="button" id="resendVerificationButton" onclick="resendVerificationEmail()" style="display:none;">Resend verification email</button>
     </div>
+  </div>
+</div>
+
+<!-- Signed-in, email-unverified holding screen. Chat remains inaccessible until email verification succeeds. -->
+<div class="modal-overlay verification-overlay" id="verificationGate" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="verificationGateTitle">
+  <div class="modal-box auth-box verification-box">
+    <div class="verification-symbol" aria-hidden="true">✉</div>
+    <p class="settings-kicker">ALFACHAT ACCOUNT CHECK</p>
+    <h2 id="verificationGateTitle">Verify your email to continue</h2>
+    <p>Your account is signed in. Confirm that you can access this email address before joining rooms or using chat.</p>
+    <span class="verification-email" id="verificationEmail">—</span>
+    <p>Until verification is complete, messages, room search, room creation, room joining and member actions stay locked. Your account will remain signed in on this device.</p>
+    <p class="verification-note" id="verificationNotice" role="status" aria-live="polite">Open the verification link in your inbox, then come back here.</p>
+    <button type="button" id="verificationCheckButton" onclick="refreshEmailVerification()">I have verified — continue</button>
+    <button type="button" class="verification-secondary" id="verificationResendButton" onclick="resendVerificationEmail()">Resend verification link</button>
+    <button type="button" class="verification-quiet" onclick="useAnotherAccount()">Use another account</button>
+    <div class="verification-foot"><i></i><span>Firebase checks verification on the server before chat access is granted.</span></div>
   </div>
 </div>
 
@@ -907,6 +942,11 @@
   let passwordDialogResolve = null;
   let lastMessageNotificationAt = 0;
   let lastMessageSentAt = 0;
+  const VERIFICATION_RESEND_COOLDOWN_MS = 90 * 1000;
+  const VERIFICATION_RATE_LIMIT_COOLDOWN_MS = 5 * 60 * 1000;
+  let verificationCountdownTimer = null;
+  let verificationEmailActionBusy = false;
+  let verificationCheckBusy = false;
 
   // Voice/Camera State
   let mediaRecorder = null, audioChunks = [], isRecording = false, currentAudioStream = null, recordedAudioBlob = null;
@@ -966,17 +1006,123 @@
     return { api, modularAuth, user };
   }
 
+  function verificationCooldownStorageKey(user = currentAuthUser) {
+    return user?.uid ? "alfachat_verify_resend_until_" + user.uid : "alfachat_verify_resend_until_unknown";
+  }
+
+  function verificationCooldownRemaining(user = currentAuthUser) {
+    const raw = Number(localStorage.getItem(verificationCooldownStorageKey(user)) || 0);
+    return Math.max(0, raw - Date.now());
+  }
+
+  function setVerificationCooldown(user = currentAuthUser, duration = VERIFICATION_RESEND_COOLDOWN_MS) {
+    if (!user?.uid) return;
+    localStorage.setItem(verificationCooldownStorageKey(user), String(Date.now() + duration));
+    updateVerificationResendButton();
+  }
+
+  function updateVerificationResendButton() {
+    const button = document.getElementById("verificationResendButton");
+    if (!button) return;
+    const remaining = verificationCooldownRemaining();
+    button.disabled = verificationEmailActionBusy || remaining > 0;
+    if (verificationEmailActionBusy) button.textContent = "Sending verification link…";
+    else if (remaining > 0) button.textContent = `Resend link in ${Math.ceil(remaining / 1000)}s`;
+    else button.textContent = "Resend verification link";
+  }
+
+  function startVerificationCountdown() {
+    if (verificationCountdownTimer) clearInterval(verificationCountdownTimer);
+    updateVerificationResendButton();
+    if (verificationCooldownRemaining() > 0) {
+      verificationCountdownTimer = setInterval(() => {
+        updateVerificationResendButton();
+        if (verificationCooldownRemaining() <= 0) {
+          clearInterval(verificationCountdownTimer);
+          verificationCountdownTimer = null;
+        }
+      }, 1000);
+    }
+  }
+
+  function setVerificationNotice(message, isError = false) {
+    const note = document.getElementById("verificationNotice");
+    if (note) {
+      note.textContent = message || "";
+      note.style.borderColor = isError ? "rgba(239, 119, 119, .42)" : "var(--border-color)";
+      note.style.color = isError ? "#ef8989" : "var(--text-muted)";
+    }
+  }
+
+  function showVerificationGate(user, message = "Open the verification link in your inbox, then come back here.", isError = false) {
+    currentAuthUser = user || auth.currentUser || null;
+    const gate = document.getElementById("verificationGate");
+    const app = document.querySelector(".app-container");
+    const email = document.getElementById("verificationEmail");
+    if (email) email.textContent = currentAuthUser?.email || "Email address unavailable";
+    if (authModal) authModal.style.display = "none";
+    if (app) {
+      app.setAttribute("inert", "");
+      app.setAttribute("aria-hidden", "true");
+    }
+    if (gate) gate.style.display = "flex";
+    setVerificationNotice(message, isError);
+    startVerificationCountdown();
+  }
+
+  function hideVerificationGate() {
+    const gate = document.getElementById("verificationGate");
+    const app = document.querySelector(".app-container");
+    if (gate) gate.style.display = "none";
+    if (app) {
+      app.removeAttribute("inert");
+      app.removeAttribute("aria-hidden");
+    }
+    if (verificationCountdownTimer) clearInterval(verificationCountdownTimer);
+    verificationCountdownTimer = null;
+    verificationEmailActionBusy = false;
+  }
+
+  function requireVerifiedUser() {
+    if (currentAuthUser?.emailVerified && currentUid && currentUser) return true;
+    if (currentAuthUser && !currentAuthUser.emailVerified) {
+      showVerificationGate(currentAuthUser, "Please verify your email first, then continue to ALFAChat.");
+    } else if (authModal) {
+      authModal.style.display = "flex";
+    }
+    return false;
+  }
+
+  async function useAnotherAccount() {
+    try {
+      await auth.signOut();
+      hideVerificationGate();
+      currentAuthUser = null;
+      currentUid = "";
+      currentUser = "";
+      if (authModal) authModal.style.display = "flex";
+      setAuthMode("login");
+    } catch (error) {
+      setVerificationNotice("Could not switch accounts right now. " + friendlyAuthError(error), true);
+    }
+  }
+
   async function finishVerifiedLogin(user) {
     await user.reload();
     if (!user.emailVerified) {
-      currentAuthUser = user;
-      authModal.style.display = "flex";
-      setAuthMode("login");
-      setAuthNotice("Verify your email using the link we sent, then return here and sign in again.");
-      document.getElementById("resendVerificationButton").style.display = "inline-block";
+      currentUid = "";
+      currentUser = "";
+      const gate = document.getElementById("verificationGate");
+      if (!gate || gate.style.display !== "flex") {
+        showVerificationGate(user, "Your sign-in is active. Verify your email to unlock rooms and messaging.");
+      } else {
+        currentAuthUser = user;
+        startVerificationCountdown();
+      }
       return;
     }
     await user.getIdToken(true);
+    hideVerificationGate();
     const profileRef = db("users/" + user.uid);
     const profileSnap = await profileRef.once("value");
     let profile = profileSnap.val();
@@ -1033,6 +1179,7 @@
 
   auth.onAuthStateChanged(async user => {
     if (!user) {
+      hideVerificationGate();
       currentAuthUser = null; currentUid = ""; currentUser = "";
       if (authModal) authModal.style.display = "flex";
       if (logoutBtn) logoutBtn.style.display = "none";
@@ -1045,6 +1192,25 @@
       setAuthNotice(friendlyAuthError(error), true);
       authModal.style.display = "flex";
     }
+  });
+
+  // When a user returns from their inbox tab, quietly refresh the verification claim.
+  let lastFocusVerificationCheck = 0;
+  async function checkVerificationOnReturn() {
+    const user = auth.currentUser;
+    if (!user || user.emailVerified || verificationCheckBusy) return;
+    if (Date.now() - lastFocusVerificationCheck < 15000) return;
+    lastFocusVerificationCheck = Date.now();
+    try {
+      await user.reload();
+      if (user.emailVerified) await refreshEmailVerification();
+    } catch (error) {
+      console.warn("Could not refresh email verification on return:", error);
+    }
+  }
+  window.addEventListener("focus", checkVerificationOnReturn);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkVerificationOnReturn();
   });
 
   /* --- HIGH PERFORMANCE NETCHAT ANIMATION ENGINE --- */
@@ -1239,6 +1405,7 @@
   }
 
   function completeLogin() {
+    hideVerificationGate();
     authModal.style.display = "none";
     userDisplay.innerText = "👤 " + currentUser;
     logoutBtn.style.display = "inline-block";
@@ -1264,7 +1431,7 @@
       "auth/email-already-in-use": "That email already has an account. Sign in instead.",
       "auth/weak-password": "Use a longer password with at least 12 characters.",
       "auth/invalid-email": "Enter a valid email address.",
-      "auth/too-many-requests": "Too many attempts. Try again later.",
+      "auth/too-many-requests": "Firebase has temporarily limited requests for this account or device. Please pause and try again later; repeated taps will not speed this up.",
       "auth/network-request-failed": "Network issue. Check your connection and try again.",
       "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase Authentication yet."
     };
@@ -1289,23 +1456,31 @@
       if (authMode === "register") {
         const credential = await auth.createUserWithEmailAndPassword(email, pass);
         await credential.user.updateProfile({ displayName: name });
-        await credential.user.sendEmailVerification();
         document.getElementById("authName").value = "";
         document.getElementById("authPass").value = "";
-        setAuthMode("login");
-        setAuthNotice("Verification email sent. Open the link in that email, then sign in here.");
-        document.getElementById("resendVerificationButton").style.display = "inline-block";
-        await auth.signOut();
+
+        // Send exactly one verification email during registration. Never auto-resend on sign-in.
+        try {
+          await credential.user.sendEmailVerification();
+          setVerificationCooldown(credential.user);
+          showVerificationGate(credential.user, "We sent one verification link to your inbox. Open it, then return here and tap ‘I have verified — continue’.");
+        } catch (verificationError) {
+          if (verificationError?.code === "auth/too-many-requests") {
+            setVerificationCooldown(credential.user, VERIFICATION_RATE_LIMIT_COOLDOWN_MS);
+            showVerificationGate(credential.user, "Your account was created, but Firebase has temporarily limited verification emails. Please wait before requesting another link.", true);
+          } else {
+            showVerificationGate(credential.user, "Your account was created and remains signed in, but the verification email could not be sent. Check your connection, then use Resend verification link.", true);
+          }
+        }
       } else {
         const credential = await auth.signInWithEmailAndPassword(email, pass);
         await credential.user.reload();
         if (!credential.user.emailVerified) {
-          await credential.user.sendEmailVerification();
-          await auth.signOut();
-          setAuthNotice("Your email is not verified yet. We sent another verification link.");
-          document.getElementById("resendVerificationButton").style.display = "inline-block";
+          // Keep this session signed in, but do not grant access to chat or rooms.
+          showVerificationGate(credential.user, "You are signed in. Verify your email first; no messages or room actions are available until then.");
           return;
         }
+        // The auth state listener completes the regular profile and room setup.
       }
     } catch (error) {
       if (error.code === "auth/multi-factor-auth-required") {
@@ -1326,15 +1501,40 @@
   }
 
   async function resendVerificationEmail() {
+    const user = auth.currentUser || currentAuthUser;
+    if (!user) {
+      setAuthNotice("Sign in to the account first. The verification link can then be resent without entering your password again.", true);
+      return;
+    }
+    if (verificationEmailActionBusy) return;
     try {
-      const email = document.getElementById("authEmail").value.trim();
-      const pass = document.getElementById("authPass").value;
-      if (!email || !pass) { setAuthNotice("Enter your email and password first.", true); return; }
-      const credential = await auth.signInWithEmailAndPassword(email, pass);
-      await credential.user.sendEmailVerification();
-      await auth.signOut();
-      setAuthNotice("A new verification email has been sent.");
-    } catch (error) { setAuthNotice(friendlyAuthError(error), true); }
+      await user.reload();
+      if (user.emailVerified) {
+        await refreshEmailVerification();
+        return;
+      }
+      const remaining = verificationCooldownRemaining(user);
+      if (remaining > 0) {
+        updateVerificationResendButton();
+        setVerificationNotice(`A verification email was requested recently. Please wait ${Math.ceil(remaining / 1000)} seconds before requesting another.`, true);
+        return;
+      }
+      verificationEmailActionBusy = true;
+      updateVerificationResendButton();
+      await user.sendEmailVerification();
+      setVerificationCooldown(user);
+      setVerificationNotice("A fresh verification link has been sent. Check your inbox and spam folder.");
+    } catch (error) {
+      if (error?.code === "auth/too-many-requests") {
+        setVerificationCooldown(user, VERIFICATION_RATE_LIMIT_COOLDOWN_MS);
+        setVerificationNotice("Firebase has temporarily paused verification email requests. Wait before trying again; repeated requests can extend the restriction.", true);
+      } else {
+        setVerificationNotice(friendlyAuthError(error), true);
+      }
+    } finally {
+      verificationEmailActionBusy = false;
+      updateVerificationResendButton();
+    }
   }
 
   async function sendPasswordReset(fromSettings = false) {
@@ -1347,17 +1547,27 @@
   }
 
   async function refreshEmailVerification() {
-    if (!auth.currentUser) return;
-    await auth.currentUser.reload();
-    await auth.currentUser.getIdToken(true);
-    if (auth.currentUser.emailVerified) {
-      currentAuthUser = auth.currentUser;
-      document.getElementById("settingsEmailStatus").textContent = "Verified";
-      document.getElementById("settingsEmailStatus").classList.remove("unverified");
-      await finishVerifiedLogin(auth.currentUser);
-      alert("Email verification confirmed.");
-    } else {
-      alert("Email is still unverified. Open the verification link first.");
+    const user = auth.currentUser || currentAuthUser;
+    if (!user || verificationCheckBusy) return;
+    verificationCheckBusy = true;
+    const checkButton = document.getElementById("verificationCheckButton");
+    if (checkButton) { checkButton.disabled = true; checkButton.textContent = "Checking verification…"; }
+    try {
+      await user.reload();
+      currentAuthUser = auth.currentUser || user;
+      if (currentAuthUser.emailVerified) {
+        await currentAuthUser.getIdToken(true);
+        await finishVerifiedLogin(currentAuthUser);
+        const status = document.getElementById("settingsEmailStatus");
+        if (status) { status.textContent = "Verified"; status.classList.remove("unverified"); }
+      } else {
+        showVerificationGate(currentAuthUser, "We have not received confirmation yet. Open the latest verification link, then check again.");
+      }
+    } catch (error) {
+      setVerificationNotice("Could not check verification status. " + friendlyAuthError(error), true);
+    } finally {
+      verificationCheckBusy = false;
+      if (checkButton) { checkButton.disabled = false; checkButton.textContent = "I have verified — continue"; }
     }
   }
 
@@ -1511,7 +1721,7 @@
 
   /* --- ROOM PRESENCE & PERMANENT MEMBERS SYSTEM --- */
   function joinRoomPresence(roomKey) {
-    if (roomKey === "global" || !currentUid) return;
+    if (!currentAuthUser?.emailVerified || roomKey === "global" || !currentUid) return;
     const onlineRef = db(`room_online/${roomKey}/${currentUid}`);
     onlineRef.set(true);
     onlineRef.onDisconnect().remove();
@@ -1636,6 +1846,7 @@
 
   /* --- ROOM SEARCH & CREATION --- */
   function listenToRoomRegistry() {
+    if (!requireVerifiedUser()) return;
     db("room_list").on("value", snapshot => {
       allExistingRooms = snapshot.val() || {};
       renderVisitedRoomsUI();
@@ -1667,6 +1878,7 @@
   }
 
   function openCreateRoomModal() {
+    if (!requireVerifiedUser()) return;
     document.getElementById("createRoomModal").style.display = "flex";
     document.getElementById("newRoomId").value = "";
     document.getElementById("newRoomVisibility").value = "private";
@@ -1674,6 +1886,7 @@
   function closeCreateRoomModal() { document.getElementById("createRoomModal").style.display = "none"; }
 
   async function createNewRoom() {
+    if (!requireVerifiedUser()) return;
     const rawRoomId = document.getElementById("newRoomId").value.trim();
     const visibility = document.getElementById("newRoomVisibility").value;
     if (rawRoomId.length < 3 || rawRoomId.length > 40) { alert("Room name must be 3–40 characters."); return; }
@@ -1693,6 +1906,7 @@
   }
 
   async function attemptJoinRoom() {
+    if (!requireVerifiedUser()) return;
     const rawRoomId = roomIdInput.value.trim();
     if (!rawRoomId) return;
     const key = cleanKey(rawRoomId);
@@ -1704,6 +1918,7 @@
   }
 
   async function promptRoomPassword(cleanRoomKey, displayRoomName) {
+    if (!requireVerifiedUser()) return;
     if (currentRoom === cleanRoomKey) { alert("You are already in this room."); return; }
     const room = allExistingRooms[cleanRoomKey];
     if (!room) { alert("Room information is not available. Refresh and try again."); return; }
@@ -1726,12 +1941,14 @@
   }
 
   async function requestPrivateRoomAccess(roomKey, roomName) {
+    if (!requireVerifiedUser()) return;
     pendingJoinRoomId = roomKey;
     document.getElementById("joinPassPrompt").textContent = `“${roomName}” is private. Send a request to its owner? You can enter after they approve it.`;
     document.getElementById("joinPassModal").style.display = "flex";
   }
 
   async function verifyAndJoinRoom() {
+    if (!requireVerifiedUser()) return;
     const roomKey = pendingJoinRoomId;
     if (!roomKey) return;
     try {
@@ -1747,6 +1964,7 @@
   }
 
   function switchRoom(newRoomKey, displayTitle) {
+    if (!requireVerifiedUser()) return;
     leaveRoomPresence(currentRoom);
     currentRoom = newRoomKey;
     updateUIForRoom(displayTitle);
@@ -1776,7 +1994,8 @@
   /* --- MESSAGING LOGIC --- */
   async function sendMessageRecord(record) {
     if (!currentUid || !currentUser || !currentAuthUser?.emailVerified) {
-      throw new Error("Sign in with a verified account before sending messages.");
+      showVerificationGate(currentAuthUser, "Verify your email before sending messages.");
+      throw new Error("Verify your email before sending messages.");
     }
     const now = Date.now();
     const rateRef = db(`message_rate_limits/${currentUid}`);
@@ -1934,7 +2153,7 @@
 
   function sendCapturedPhoto() {
     if (!capturedPhotoData) return;
-    if (!currentUid || !currentAuthUser?.emailVerified) { alert("Sign in with a verified account first."); return; }
+    if (!requireVerifiedUser()) return;
     if (capturedPhotoData.length > 4300000) { alert("This photo is too large to send in chat."); return; }
     sendMessageRecord({ fileUrl: capturedPhotoData, fileType: "image", fileName: "photo.jpg" })
       .then(() => { capturedPhotoData = null; closeCamera(); })
@@ -1948,6 +2167,7 @@
 
   /* --- FILE & VOICE RECORDING --- */
   function handleFileSelect(e) {
+    if (!requireVerifiedUser()) { e.target.value = ""; return; }
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const maxBytes = 3 * 1024 * 1024;
@@ -1967,6 +2187,7 @@
   }
 
   async function toggleVoiceRecording() {
+    if (!requireVerifiedUser()) return;
     if (!isRecording) {
       try {
         currentAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1991,6 +2212,7 @@
   }
 
   function sendVoiceNote() {
+    if (!requireVerifiedUser()) return;
     if (recordedAudioBlob) {
       if (recordedAudioBlob.size > 3 * 1024 * 1024) { alert("Voice notes must be 3 MB or smaller."); discardVoiceNote(); return; }
       const reader = new FileReader();
