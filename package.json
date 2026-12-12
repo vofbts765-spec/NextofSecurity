@@ -1,0 +1,17 @@
+{
+  "name": "alfachat-email-link-functions",
+  "description": "One-time, non-expiring email verification links for ALFAChat",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0",
+    "nodemailer": "^6.9.16"
+  }
+}
