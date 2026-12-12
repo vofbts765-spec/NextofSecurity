@@ -641,7 +641,7 @@
     <button type="button" class="verification-retry" id="verificationRetryButton" onclick="retrySparkVerification()" hidden>Send verification email</button>
     <button type="button" id="verificationCheckButton" onclick="refreshEmailVerification()">I have verified — continue</button>
     <button type="button" class="verification-quiet" onclick="useAnotherAccount()">Use another account</button>
-    <div class="verification-foot"><i></i><span>Each verification link is single-use. A resend becomes available after the cooldown. Firebase still applies its own sending quotas and temporary abuse protection.</span></div>
+    <div class="verification-foot"><i></i><span>Each verification link is single-use. You can request another email when needed; Firebase may temporarily limit email delivery.</span></div>
   </div>
 </div>
 
@@ -943,10 +943,9 @@
   let activeTotpSecret = null;
   let passwordDialogResolve = null;
   let lastMessageNotificationAt = 0;
-  let lastMessageSentAt = 0;
+  let messageWriteInFlight = false;
   let verificationEmailActionBusy = false;
   let verificationCheckBusy = false;
-  let verificationRetryCountdownTimer = null;
 
   // Voice/Camera State
   let mediaRecorder = null, audioChunks = [], isRecording = false, currentAudioStream = null, recordedAudioBlob = null;
@@ -1008,61 +1007,45 @@
     return { api, modularAuth, user };
   }
 
-  // Spark-compatible verification: use Firebase's default email action handler.
-  // Do not send a continue URL from the app; that avoids unauthorized-continue-uri
-  // caused by an unapproved GitHub Pages/Netlify continue domain.
-  // Firebase still controls its server-side quotas and temporary abuse throttling.
-  const VERIFY_COOLDOWN_PREFIX = "alfachat_verify_cooldown_";
+  // Use one consistent custom email action handler: verify.html.
+  // In Firebase Authentication → Templates, set the action URL to the public
+  // verify.html URL. Do not pass a continueUrl here; that avoids an unauthorized
+  // continue-domain error. Firebase remains responsible for server-side limits.
+  let verificationSendBlockedForSession = false;
 
-  function verificationCooldownKey(user) {
-    return user?.uid ? VERIFY_COOLDOWN_PREFIX + user.uid : "";
-  }
-
-  function getVerificationCooldownMs(user) {
-    const key = verificationCooldownKey(user);
-    if (!key) return 0;
-    try {
-      const until = Number(localStorage.getItem(key) || 0);
-      const remaining = until - Date.now();
-      if (remaining <= 0) localStorage.removeItem(key);
-      return Math.max(0, remaining);
-    } catch (_) { return 0; }
-  }
-
-  function setVerificationCooldown(user, minutes) {
-    const key = verificationCooldownKey(user);
-    if (!key) return;
-    try { localStorage.setItem(key, String(Date.now() + minutes * 60 * 1000)); } catch (_) {}
-  }
-
-  function clearVerificationCooldown(user) {
-    const key = verificationCooldownKey(user);
-    if (!key) return;
-    try { localStorage.removeItem(key); } catch (_) {}
-  }
-
-  function formatVerificationWait(ms) {
-    const totalSeconds = Math.max(1, Math.ceil(ms / 1000));
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${String(seconds).padStart(2, "0")}`;
-  }
-
-  // Always refresh both the Firebase user record and the ID token before
-  // deciding whether this account is verified. The ID token claim is what
-  // Realtime Database Rules evaluate (auth.token.email_verified).
+  // Refresh the Firebase user record and then force-refresh its ID token.
+  // RTDB Rules evaluate the email_verified claim, so both values must agree.
   async function readFreshVerificationState(user) {
     if (!user) throw new Error("No signed-in Firebase account was found.");
     await user.reload();
-    const activeUser = (auth.currentUser && auth.currentUser.uid === user.uid)
-      ? auth.currentUser : user;
-    const tokenResult = await activeUser.getIdTokenResult(true);
+    let activeUser = (auth.currentUser && auth.currentUser.uid === user.uid) ? auth.currentUser : user;
+    let tokenResult = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      tokenResult = await activeUser.getIdTokenResult(true);
+      const userRecordVerified = activeUser.emailVerified === true;
+      const tokenClaimVerified = tokenResult?.claims?.email_verified === true;
+      if (userRecordVerified && tokenClaimVerified) {
+        currentAuthUser = activeUser;
+        currentEmailVerified = true;
+        return { user: activeUser, verified: true, userRecordVerified, tokenClaimVerified };
+      }
+      // If Firebase has updated the account record but the token claim has not
+      // propagated yet, refresh once more rather than showing a false failure.
+      if (userRecordVerified && !tokenClaimVerified && attempt < 2) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        await activeUser.reload();
+        activeUser = (auth.currentUser && auth.currentUser.uid === user.uid) ? auth.currentUser : activeUser;
+        continue;
+      }
+      currentAuthUser = activeUser;
+      currentEmailVerified = false;
+      return { user: activeUser, verified: false, userRecordVerified, tokenClaimVerified };
+    }
     const userRecordVerified = activeUser.emailVerified === true;
     const tokenClaimVerified = tokenResult?.claims?.email_verified === true;
-    const verified = userRecordVerified && tokenClaimVerified;
     currentAuthUser = activeUser;
-    currentEmailVerified = verified;
-    return { user: activeUser, verified, userRecordVerified, tokenClaimVerified };
+    currentEmailVerified = userRecordVerified && tokenClaimVerified;
+    return { user: activeUser, verified: currentEmailVerified, userRecordVerified, tokenClaimVerified };
   }
 
   function isCurrentUserVerified(user = currentAuthUser) {
@@ -1076,45 +1059,30 @@
     if (!button) return;
     button.hidden = !user || isCurrentUserVerified(user);
     if (button.hidden) return;
-    const remaining = getVerificationCooldownMs(user);
-    button.disabled = verificationEmailActionBusy || remaining > 0;
-    if (verificationEmailActionBusy) button.textContent = "Sending…";
-    else if (remaining > 0) button.textContent = `Try again in ${formatVerificationWait(remaining)}`;
-    else button.textContent = "Send verification email";
+    button.disabled = verificationEmailActionBusy || verificationSendBlockedForSession;
+    button.textContent = verificationEmailActionBusy ? "Sending…" : (verificationSendBlockedForSession ? "Firebase temporarily blocked requests" : "Send verification email");
   }
 
   async function sendSparkEmailVerification(user) {
-    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy) return false;
-    const remaining = getVerificationCooldownMs(user);
-    if (remaining > 0) {
-      showVerificationGate(user, `Please wait ${formatVerificationWait(remaining)} before requesting another email. This local cooldown prevents repeated requests; Firebase may enforce a longer temporary limit.`, true);
-      return false;
-    }
-
+    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy || verificationSendBlockedForSession) return false;
     verificationEmailActionBusy = true;
     refreshVerificationRetryButton(user);
     try {
-      // Intentionally omit ActionCodeSettings / continueUrl. Firebase uses the
-      // project's default email action handler and no custom continue domain.
+      // Firebase's email template action URL routes the one-time oobCode to verify.html.
       await user.sendEmailVerification();
-      setVerificationCooldown(user, 10);
       currentAuthUser = user;
-      showVerificationGate(user, "Firebase accepted the verification request. Check your inbox, Spam and Promotions folders. Return here after clicking the verification link.");
+      showVerificationGate(user, "Firebase accepted the verification request. Open the newest email, press Verify Email on the handler page, then return here and check again.");
       return true;
     } catch (error) {
-      const isThrottled = error?.code === "auth/too-many-requests";
-      const isBadContinueUrl = error?.code === "auth/unauthorized-continue-uri" || error?.code === "auth/invalid-continue-uri";
-      // This app-side cooldown does NOT remove Firebase's server throttle.
-      setVerificationCooldown(user, isThrottled ? 60 : 3);
-      let message;
-      if (isThrottled) {
-        message = "Firebase has temporarily blocked verification requests. Stop retrying for now. This app will wait at least 60 minutes before offering another request, but Firebase may keep its own limit longer.";
-      } else if (isBadContinueUrl) {
-        message = "Firebase's email template still appears to use a custom action/continue URL. In Authentication → Templates → Email address verification, restore the default Firebase action handler.";
+      if (error?.code === "auth/too-many-requests") {
+        // Respect the Firebase server throttle. Do not retry from this page/session.
+        verificationSendBlockedForSession = true;
+        showVerificationGate(user, "Firebase has temporarily limited email requests for this account or device. This is a Firebase server-side limit, not a database Rules setting. Stop requesting emails until Firebase allows it again.", true);
+      } else if (error?.code === "auth/unauthorized-continue-uri" || error?.code === "auth/invalid-continue-uri") {
+        showVerificationGate(user, "Firebase rejected the configured email action URL. Set Authentication → Templates → Email address verification → Customize action URL to the exact public verify.html page, and add its hostname under Authorized domains.", true);
       } else {
-        message = "Firebase did not accept the verification request: " + friendlyAuthError(error);
+        showVerificationGate(user, "Firebase did not accept the verification request: " + friendlyAuthError(error), true);
       }
-      showVerificationGate(user, message, true);
       return false;
     } finally {
       verificationEmailActionBusy = false;
@@ -1122,10 +1090,9 @@
     }
   }
 
-  // Resend is manual and cooldown-protected. Firebase's own limit remains authoritative.
   async function retrySparkVerification() {
     const user = auth.currentUser || currentAuthUser;
-    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy) return;
+    if (!user || isCurrentUserVerified(user) || verificationEmailActionBusy || verificationSendBlockedForSession) return;
     await sendSparkEmailVerification(user);
   }
 
@@ -1146,12 +1113,6 @@
     const email = document.getElementById("verificationEmail");
     if (email) email.textContent = currentAuthUser?.email || "Email address unavailable";
     refreshVerificationRetryButton(nextUser);
-    if (!verificationRetryCountdownTimer) {
-      verificationRetryCountdownTimer = window.setInterval(() => {
-        const visibleGate = document.getElementById("verificationGate");
-        if (visibleGate?.style.display === "flex") refreshVerificationRetryButton(currentAuthUser);
-      }, 1000);
-    }
     if (authModal) authModal.style.display = "none";
     if (app) {
       app.setAttribute("inert", "");
@@ -1218,7 +1179,6 @@
       refreshVerificationRetryButton(user);
       return false;
     }
-    clearVerificationCooldown(user);
     hideVerificationGate();
     const profileRef = db("users/" + user.uid);
     const profileSnap = await profileRef.once("value");
@@ -1281,12 +1241,16 @@
       cleanUrl.searchParams.delete("emailVerified");
       history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
     } catch (_) {}
+    // The verification action is completed on verify.html. Refresh this session
+    // after Firebase restores the page so the app sees the newest Auth token.
+    window.setTimeout(() => { if (auth.currentUser) refreshEmailVerification(); }, 350);
   }
 
   auth.onAuthStateChanged(async user => {
     if (!user) {
       hideVerificationGate();
       currentAuthUser = null; currentEmailVerified = false; currentUid = ""; currentUser = "";
+      verificationSendBlockedForSession = false;
       if (authModal) authModal.style.display = "flex";
       if (logoutBtn) logoutBtn.style.display = "none";
       return;
@@ -1538,8 +1502,8 @@
       "auth/weak-password": "Use a longer password with at least 12 characters.",
       "auth/invalid-email": "Enter a valid email address.",
       "auth/too-many-requests": "Firebase has temporarily blocked this request. Stop retrying; only Firebase can clear its server-side temporary limit.",
-      "auth/unauthorized-continue-uri": "Firebase rejected the email link's continue URL. Restore the default Firebase email action handler in Authentication → Templates.",
-      "auth/invalid-continue-uri": "Firebase rejected the email link's continue URL. Restore the default Firebase email action handler in Authentication → Templates.",
+      "auth/unauthorized-continue-uri": "Firebase rejected the email action URL. Check Authentication → Templates → Email address verification and Authorized domains.",
+      "auth/invalid-continue-uri": "Firebase rejected the email action URL. Check Authentication → Templates → Email address verification and Authorized domains.",
       "auth/network-request-failed": "Network issue. Check your connection and try again.",
       "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase Authentication yet."
     };
@@ -1620,7 +1584,9 @@
         if (status) { status.textContent = "Verified"; status.classList.remove("unverified"); }
         setVerificationNotice("Firebase confirms this email is verified. ALFAChat access is being restored.", false);
       } else {
-        const details = `Firebase still reports ${state.user.email || "this account"} as unverified. User.emailVerified=${state.userRecordVerified}; token email_verified=${state.tokenClaimVerified}. If the email link says success, make sure it verified this exact signed-in email address. Then sign out and sign in again once.`;
+        const details = state.userRecordVerified && !state.tokenClaimVerified
+          ? `Firebase account ${state.user.email || "this account"} is verified, but its refreshed ID token does not yet contain email_verified=true. Wait briefly and press Check again; if it persists, sign out and sign in once. No database rule can create this Auth claim.`
+          : `Firebase still reports ${state.user.email || "this account"} as unverified (User.emailVerified=${state.userRecordVerified}; token email_verified=${state.tokenClaimVerified}). Confirm that the link verified this exact email address.`;
         showVerificationGate(state.user, details, true);
       }
     } catch (error) {
@@ -2069,19 +2035,19 @@
       showVerificationGate(currentAuthUser, "Verify your email before sending messages.");
       throw new Error("Verify your email before sending messages.");
     }
-    const now = Date.now();
-    const rateRef = db(`message_rate_limits/${currentUid}`);
-    const transaction = await rateRef.transaction(previous => {
-      if (typeof previous === "number" && now - previous < 900) return;
-      return now;
-    }, undefined, false);
-    if (!transaction.committed) throw new Error("Please wait a moment before sending another message.");
-    return db("rooms/" + currentRoom).push({
-      ...record,
-      uid: currentUid,
-      username: currentUser,
-      timestamp: now
-    });
+    if (messageWriteInFlight) throw new Error("A message is already being sent. Please wait for it to finish.");
+    messageWriteInFlight = true;
+    try {
+      const now = Date.now();
+      return await db("rooms/" + currentRoom).push({
+        ...record,
+        uid: currentUid,
+        username: currentUser,
+        timestamp: now
+      });
+    } finally {
+      messageWriteInFlight = false;
+    }
   }
 
   function sendMessage() {
@@ -2091,15 +2057,12 @@
     const text = msgInput.value.trim();
     if (text === "") return;
     if (text.length > 3000) { alert("Messages must be 3,000 characters or fewer."); return; }
-    if (Date.now() - lastMessageSentAt < 900) return;
 
     if (!currentUser || !currentUid) {
       alert("Please sign in first.");
       authModal.style.display = "flex";
       return;
     }
-    if (Date.now() - lastMessageSentAt < 900) return;
-    lastMessageSentAt = Date.now();
     sendMessageRecord({ text }).then(() => {
       msgInput.value = "";
       autoResizeTextarea(msgInput);
