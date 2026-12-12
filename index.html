@@ -641,7 +641,7 @@
     <button type="button" class="verification-retry" id="verificationRetryButton" onclick="retrySparkVerification()" hidden>Send verification email</button>
     <button type="button" id="verificationCheckButton" onclick="refreshEmailVerification()">I have verified — continue</button>
     <button type="button" class="verification-quiet" onclick="useAnotherAccount()">Use another account</button>
-    <div class="verification-foot"><i></i><span>Each verification link is single-use. You can manually request another email; Firebase still applies its own sending quotas and abuse protection.</span></div>
+    <div class="verification-foot"><i></i><span>Each verification link is single-use. A resend becomes available after the cooldown. Firebase still applies its own sending quotas and temporary abuse protection.</span></div>
   </div>
 </div>
 
@@ -945,6 +945,7 @@
   let lastMessageSentAt = 0;
   let verificationEmailActionBusy = false;
   let verificationCheckBusy = false;
+  let verificationRetryCountdownTimer = null;
 
   // Voice/Camera State
   let mediaRecorder = null, audioChunks = [], isRecording = false, currentAudioStream = null, recordedAudioBlob = null;
@@ -1006,48 +1007,102 @@
     return { api, modularAuth, user };
   }
 
-  // Spark-compatible email verification: Firebase Authentication sends the email.
-  // No Cloud Function, SMTP password, service-account key, or paid backend is used.
-  // There is no app-side one-send-per-browser lock. Firebase still enforces its
-  // own abuse protection, quotas and temporary throttling on the server.
-  function getEmailVerificationActionSettings() {
-    // Continue back to the exact current GitHub Pages / Netlify site path.
-    const continueUrl = new URL("./index.html?emailVerified=1", window.location.href).toString();
-    return { url: continueUrl, handleCodeInApp: false };
+  // Spark-compatible verification: use Firebase's default email action handler.
+  // Do not send a continue URL from the app; that avoids unauthorized-continue-uri
+  // caused by an unapproved GitHub Pages/Netlify continue domain.
+  // Firebase still controls its server-side quotas and temporary abuse throttling.
+  const VERIFY_COOLDOWN_PREFIX = "alfachat_verify_cooldown_";
+
+  function verificationCooldownKey(user) {
+    return user?.uid ? VERIFY_COOLDOWN_PREFIX + user.uid : "";
+  }
+
+  function getVerificationCooldownMs(user) {
+    const key = verificationCooldownKey(user);
+    if (!key) return 0;
+    try {
+      const until = Number(localStorage.getItem(key) || 0);
+      const remaining = until - Date.now();
+      if (remaining <= 0) localStorage.removeItem(key);
+      return Math.max(0, remaining);
+    } catch (_) { return 0; }
+  }
+
+  function setVerificationCooldown(user, minutes) {
+    const key = verificationCooldownKey(user);
+    if (!key) return;
+    try { localStorage.setItem(key, String(Date.now() + minutes * 60 * 1000)); } catch (_) {}
+  }
+
+  function clearVerificationCooldown(user) {
+    const key = verificationCooldownKey(user);
+    if (!key) return;
+    try { localStorage.removeItem(key); } catch (_) {}
+  }
+
+  function formatVerificationWait(ms) {
+    const totalSeconds = Math.max(1, Math.ceil(ms / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  }
+
+  function refreshVerificationRetryButton(user = currentAuthUser) {
+    const button = document.getElementById("verificationRetryButton");
+    if (!button) return;
+    button.hidden = !user || !!user.emailVerified;
+    if (button.hidden) return;
+    const remaining = getVerificationCooldownMs(user);
+    button.disabled = verificationEmailActionBusy || remaining > 0;
+    if (verificationEmailActionBusy) button.textContent = "Sending…";
+    else if (remaining > 0) button.textContent = `Try again in ${formatVerificationWait(remaining)}`;
+    else button.textContent = "Send verification email";
   }
 
   async function sendSparkEmailVerification(user) {
-    if (!user || user.emailVerified) return false;
+    if (!user || user.emailVerified || verificationEmailActionBusy) return false;
+    const remaining = getVerificationCooldownMs(user);
+    if (remaining > 0) {
+      showVerificationGate(user, `Please wait ${formatVerificationWait(remaining)} before requesting another email. This local cooldown prevents repeated requests; Firebase may enforce a longer temporary limit.`, true);
+      return false;
+    }
+
     verificationEmailActionBusy = true;
+    refreshVerificationRetryButton(user);
     try {
-      await user.sendEmailVerification(getEmailVerificationActionSettings());
+      // Intentionally omit ActionCodeSettings / continueUrl. Firebase uses the
+      // project's default email action handler and no custom continue domain.
+      await user.sendEmailVerification();
+      setVerificationCooldown(user, 10);
       currentAuthUser = user;
-      showVerificationGate(user, "Firebase accepted the verification email request. Check your inbox and spam folder, then open the Verify Email link.");
+      showVerificationGate(user, "Firebase accepted the verification request. Check your inbox, Spam and Promotions folders. Return here after clicking the verification link.");
       return true;
+    } catch (error) {
+      const isThrottled = error?.code === "auth/too-many-requests";
+      const isBadContinueUrl = error?.code === "auth/unauthorized-continue-uri" || error?.code === "auth/invalid-continue-uri";
+      // This app-side cooldown does NOT remove Firebase's server throttle.
+      setVerificationCooldown(user, isThrottled ? 60 : 3);
+      let message;
+      if (isThrottled) {
+        message = "Firebase has temporarily blocked verification requests. Stop retrying for now. This app will wait at least 60 minutes before offering another request, but Firebase may keep its own limit longer.";
+      } else if (isBadContinueUrl) {
+        message = "Firebase's email template still appears to use a custom action/continue URL. In Authentication → Templates → Email address verification, restore the default Firebase action handler.";
+      } else {
+        message = "Firebase did not accept the verification request: " + friendlyAuthError(error);
+      }
+      showVerificationGate(user, message, true);
+      return false;
     } finally {
       verificationEmailActionBusy = false;
+      refreshVerificationRetryButton(user);
     }
   }
 
-  // Manual resend path. The app blocks simultaneous clicks while a request is
-  // in progress, but does not persist a local cooldown or hide the retry button.
+  // Resend is manual and cooldown-protected. Firebase's own limit remains authoritative.
   async function retrySparkVerification() {
     const user = auth.currentUser || currentAuthUser;
-    const button = document.getElementById("verificationRetryButton");
-    if (!user || user.emailVerified || !button || verificationEmailActionBusy) return;
-    verificationEmailActionBusy = true;
-    button.disabled = true;
-    button.textContent = "Sending…";
-    try {
-      await user.sendEmailVerification(getEmailVerificationActionSettings());
-      setVerificationNotice("Firebase accepted the verification email request. Check your inbox and spam folder. You may manually request another email if needed, subject to Firebase limits.", false);
-    } catch (error) {
-      setVerificationNotice("The email was not sent. " + friendlyAuthError(error) + " Firebase may temporarily throttle repeated requests. Check Authorized domains and try again later if this is a too-many-requests error.", true);
-    } finally {
-      verificationEmailActionBusy = false;
-      button.disabled = false;
-      button.textContent = "Send verification email again";
-    }
+    if (!user || user.emailVerified || verificationEmailActionBusy) return;
+    await sendSparkEmailVerification(user);
   }
 
   function setVerificationNotice(message, isError = false) {
@@ -1066,11 +1121,12 @@
     const app = document.querySelector(".app-container");
     const email = document.getElementById("verificationEmail");
     if (email) email.textContent = currentAuthUser?.email || "Email address unavailable";
-    const retryButton = document.getElementById("verificationRetryButton");
-    if (retryButton) {
-      retryButton.hidden = !nextUser || !!nextUser.emailVerified;
-      retryButton.disabled = false;
-      retryButton.textContent = "Send verification email again";
+    refreshVerificationRetryButton(nextUser);
+    if (!verificationRetryCountdownTimer) {
+      verificationRetryCountdownTimer = window.setInterval(() => {
+        const visibleGate = document.getElementById("verificationGate");
+        if (visibleGate?.style.display === "flex") refreshVerificationRetryButton(currentAuthUser);
+      }, 1000);
     }
     if (authModal) authModal.style.display = "none";
     if (app) {
@@ -1128,6 +1184,7 @@
       else currentAuthUser = user;
       return;
     }
+    clearVerificationCooldown(user);
     await user.getIdToken(true);
     hideVerificationGate();
     const profileRef = db("users/" + user.uid);
@@ -1438,7 +1495,9 @@
       "auth/email-already-in-use": "That email already has an account. Sign in instead.",
       "auth/weak-password": "Use a longer password with at least 12 characters.",
       "auth/invalid-email": "Enter a valid email address.",
-      "auth/too-many-requests": "Firebase has temporarily limited requests for this account or device. Please pause and try again later; repeated taps will not speed this up.",
+      "auth/too-many-requests": "Firebase has temporarily blocked this request. Stop retrying; only Firebase can clear its server-side temporary limit.",
+      "auth/unauthorized-continue-uri": "Firebase rejected the email link's continue URL. Restore the default Firebase email action handler in Authentication → Templates.",
+      "auth/invalid-continue-uri": "Firebase rejected the email link's continue URL. Restore the default Firebase email action handler in Authentication → Templates.",
       "auth/network-request-failed": "Network issue. Check your connection and try again.",
       "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase Authentication yet."
     };
@@ -1463,11 +1522,13 @@
       if (authMode === "register") {
         const credential = await auth.createUserWithEmailAndPassword(email, pass);
         currentAuthUser = credential.user;
-        showVerificationGate(credential.user, "Your account has been created. Sending its Firebase verification email now…");
-        await sendSparkEmailVerification(credential.user);
+        showVerificationGate(credential.user, "Your account has been created. Preparing the verification email…");
+        // Save the chosen username before sending email, so a mail-service error
+        // does not interrupt the account profile setup.
         await credential.user.updateProfile({ displayName: name });
         document.getElementById("authName").value = "";
         document.getElementById("authPass").value = "";
+        await sendSparkEmailVerification(credential.user);
       } else {
         const credential = await auth.signInWithEmailAndPassword(email, pass);
         await credential.user.reload();
