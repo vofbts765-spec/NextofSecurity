@@ -954,7 +954,10 @@
   localStorage.removeItem("netchat_visited_rooms");
 
   function cleanKey(value) {
-    return String(value || "").trim().toLowerCase().replace(/[.#$\[\]/]/g, "_");
+    // Keep every app key compatible with the Firebase Rules pattern:
+    // lowercase letters, digits and underscores only. This also makes
+    // room names containing spaces or punctuation resolve consistently.
+    return String(value || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
   }
   function isValidUsername(value) {
     return /^[a-zA-Z0-9_]{3,24}$/.test(String(value || ""));
@@ -1823,7 +1826,10 @@
     const visibility = document.getElementById("newRoomVisibility").value;
     if (rawRoomId.length < 3 || rawRoomId.length > 40) { alert("Room name must be 3–40 characters."); return; }
     const key = cleanKey(rawRoomId);
-    if (!key || key === "global") { alert("Choose another room name."); return; }
+    if (!key || key.length < 3 || key.length > 40 || key === "global") {
+      alert("Choose a room name that creates a 3–40 character key. Use letters, numbers, spaces or underscores.");
+      return;
+    }
     try {
       const roomRef = db("room_list/" + key);
       const exists = await roomRef.once("value");
