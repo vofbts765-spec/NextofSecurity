@@ -860,6 +860,17 @@
       <button type="button" class="secondary-action" onclick="checkEmailVerification()">I've verified — check again</button>
       <button type="button" class="auth-link-btn" onclick="logout()">Sign out</button>
     </div>
+    <div id="emailActionPanel" style="display:none; margin-top:14px; padding:14px; border:1px solid var(--border-color, rgba(255,255,255,.16)); border-radius:12px;">
+      <p id="emailActionText" style="margin:0 0 12px; line-height:1.55;">Complete the email action below.</p>
+      <div id="emailActionPasswordWrap" style="display:none; margin:10px 0;">
+        <label for="emailActionNewPassword">New password</label>
+        <input id="emailActionNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+        <label for="emailActionConfirmPassword">Confirm new password</label>
+        <input id="emailActionConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Re-enter new password">
+      </div>
+      <button type="button" id="emailActionConfirmBtn" class="secondary-action" onclick="completePendingEmailAction()">Confirm</button>
+      <button type="button" class="auth-link-btn" onclick="cancelPendingEmailAction()">Back to sign in</button>
+    </div>
   </div>
 </div>
 
@@ -1162,6 +1173,7 @@
     getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged,
     createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
     sendEmailVerification, sendPasswordResetEmail, reload, getIdTokenResult,
+    checkActionCode, applyActionCode, verifyPasswordResetCode, confirmPasswordReset,
     updateProfile, updateEmail, updatePassword, deleteUser,
     reauthenticateWithCredential, EmailAuthProvider, multiFactor,
     TotpMultiFactorGenerator, getMultiFactorResolver
@@ -1266,6 +1278,8 @@
   let pendingTotpSecret = null;
   let verificationSendBusy = false;
   let authFlowBusy = false;
+  let pendingEmailAction = null;
+  let emailActionBusy = false;
   let presenceEnabled = true;
   let joinRequestsUnsubscribeReady = false;
 
@@ -1290,8 +1304,9 @@
     }
     authModal.style.display = "flex";
     authStatus("Checking sign-in state…");
+    await prepareIncomingEmailAction();
     onAuthStateChanged(auth, user => {
-      if (authFlowBusy) return;
+      if (authFlowBusy || pendingEmailAction) return;
       if (user) {
         handleAuthenticatedUser(user).catch(error => {
           console.error("Auth state error:", error);
@@ -1594,6 +1609,7 @@
 
   async function handleAuthenticatedUser(user) {
     if (!user || !user.email) return;
+    if (pendingEmailAction) return;
     currentUid = user.uid;
     currentEmail = user.email;
 
@@ -1735,6 +1751,135 @@
       authFlowBusy = false;
       submit.disabled = false;
     }
+  }
+
+  function showEmailActionPanel(message, mode) {
+    authModal.style.display = "flex";
+    document.getElementById("authDescription").textContent = "Complete your Firebase account action.";
+    ["authUsernameWrap", "authEmail", "authPass", "authSubmitBtn", "forgotPasswordBtn", "signInModeBtn", "registerModeBtn", "verificationActions"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+    document.getElementById("emailActionPanel").style.display = "block";
+    document.getElementById("emailActionText").textContent = message;
+    document.getElementById("emailActionPasswordWrap").style.display = mode === "resetPassword" ? "block" : "none";
+    document.getElementById("emailActionConfirmBtn").textContent = mode === "verifyEmail" ? "Verify this email address" : (mode === "resetPassword" ? "Save new password" : "Confirm email recovery");
+  }
+
+  function cleanEmailActionUrl() {
+    const url = new URL(window.location.href);
+    ["mode", "oobCode", "apiKey", "continueUrl", "lang"].forEach(key => url.searchParams.delete(key));
+    window.history.replaceState({}, document.title, url.pathname + (url.search || "") + (url.hash || ""));
+  }
+
+  async function prepareIncomingEmailAction() {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const code = params.get("oobCode");
+    if (!mode && !code) return false;
+    if (!mode || !code) {
+      authStatus("This Firebase email link is incomplete. Request a new email and open its newest link.", true);
+      return true;
+    }
+    const linkApiKey = params.get("apiKey");
+    if (linkApiKey && linkApiKey !== firebaseConfig.apiKey) {
+      authStatus("This email link belongs to a different Firebase project. Open a new ALFAChat verification email.", true);
+      return true;
+    }
+
+    try {
+      if (mode === "verifyEmail") {
+        const info = await checkActionCode(auth, code);
+        const email = (info && info.data && info.data.email) ? info.data.email : "the email address in this link";
+        pendingEmailAction = { mode, code, email };
+        showEmailActionPanel("This one-time verification link is for " + email + ". Press the button to complete verification.", mode);
+        return true;
+      }
+      if (mode === "resetPassword") {
+        const email = await verifyPasswordResetCode(auth, code);
+        pendingEmailAction = { mode, code, email };
+        showEmailActionPanel("Choose a new password for " + email + ". Use at least 8 characters.", mode);
+        return true;
+      }
+      if (mode === "recoverEmail") {
+        const info = await checkActionCode(auth, code);
+        const email = (info && info.data && info.data.email) ? info.data.email : "the account email in this link";
+        pendingEmailAction = { mode, code, email };
+        showEmailActionPanel("This link will restore the account email associated with " + email + ". Press Confirm to continue.", mode);
+        return true;
+      }
+      authStatus("This email action type is not supported by this page. Use the Firebase default action handler for this link.", true);
+      return true;
+    } catch (error) {
+      console.error("Firebase email action validation failed:", error);
+      authStatus("The email link is invalid, expired, already used, or belongs to another Firebase project. Request a fresh email link. " + firebaseErrorMessage(error), true);
+      return true;
+    }
+  }
+
+  async function completePendingEmailAction() {
+    if (!pendingEmailAction || emailActionBusy) return;
+    const action = pendingEmailAction;
+    const button = document.getElementById("emailActionConfirmBtn");
+    emailActionBusy = true;
+    button.disabled = true;
+    try {
+      if (action.mode === "verifyEmail" || action.mode === "recoverEmail") {
+        // Re-check immediately before consuming the one-time action code.
+        const info = await checkActionCode(auth, action.code);
+        const confirmedEmail = (info && info.data && info.data.email) ? info.data.email : action.email;
+        await applyActionCode(auth, action.code);
+        pendingEmailAction = null;
+        cleanEmailActionUrl();
+        document.getElementById("emailActionPanel").style.display = "none";
+        if (action.mode === "verifyEmail") {
+          authStatus("Email verification completed for " + confirmedEmail + ". Refreshing Firebase account status…");
+          const signedInUser = auth.currentUser;
+          if (signedInUser && signedInUser.email && signedInUser.email.toLowerCase() === String(confirmedEmail).toLowerCase()) {
+            const verified = await verifyCurrentUserState(signedInUser, 3);
+            if (verified) {
+              await handleAuthenticatedUser(signedInUser);
+              authStatus("Email verified successfully. Welcome to ALFAChat.");
+            } else {
+              authStatus("Firebase accepted the link for " + confirmedEmail + ", but this browser session is stale. Sign out, sign in again, then check verification.", true);
+              document.getElementById("verificationActions").style.display = "block";
+            }
+          } else {
+            switchAuthMode("signin");
+            document.getElementById("authEmail").value = confirmedEmail;
+            authStatus("Email verified successfully for " + confirmedEmail + ". Sign in using this email address.");
+          }
+        } else {
+          authStatus("The account email recovery action completed. Sign in again if requested.");
+          if (auth.currentUser) await reload(auth.currentUser);
+        }
+      } else if (action.mode === "resetPassword") {
+        const newPassword = document.getElementById("emailActionNewPassword").value;
+        const confirmPassword = document.getElementById("emailActionConfirmPassword").value;
+        if (newPassword.length < 8) throw new Error("Use a password with at least 8 characters.");
+        if (newPassword !== confirmPassword) throw new Error("The passwords do not match.");
+        await confirmPasswordReset(auth, action.code, newPassword);
+        pendingEmailAction = null;
+        cleanEmailActionUrl();
+        document.getElementById("emailActionPanel").style.display = "none";
+        switchAuthMode("signin");
+        document.getElementById("authEmail").value = action.email || "";
+        authStatus("Password updated successfully. Sign in with your new password.");
+      }
+    } catch (error) {
+      console.error("Firebase email action completion failed:", error);
+      authStatus("Firebase could not complete this email action: " + firebaseErrorMessage(error), true);
+    } finally {
+      emailActionBusy = false;
+      button.disabled = false;
+    }
+  }
+
+  function cancelPendingEmailAction() {
+    pendingEmailAction = null;
+    cleanEmailActionUrl();
+    document.getElementById("emailActionPanel").style.display = "none";
+    switchAuthMode("signin");
   }
 
   async function resendVerificationEmail() {
@@ -2835,6 +2980,8 @@
     changeAccountEmail,
     changeAccountPassword,
     checkEmailVerification,
+    completePendingEmailAction,
+    cancelPendingEmailAction,
     closeCamera,
     closeCreateRoomModal,
     closeJoinPassModal,
