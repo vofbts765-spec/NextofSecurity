@@ -641,7 +641,7 @@
     <button type="button" class="verification-retry" id="verificationRetryButton" onclick="retrySparkVerification()" hidden>Send verification email</button>
     <button type="button" id="verificationCheckButton" onclick="refreshEmailVerification()">I have verified — continue</button>
     <button type="button" class="verification-quiet" onclick="useAnotherAccount()">Use another account</button>
-    <div class="verification-foot"><i></i><span>The verification code is one-time and its validity is managed by Firebase. This app does not automatically send repeated emails.</span></div>
+    <div class="verification-foot"><i></i><span>Each verification link is single-use. You can manually request another email; Firebase still applies its own sending quotas and abuse protection.</span></div>
   </div>
 </div>
 
@@ -1008,17 +1008,8 @@
 
   // Spark-compatible email verification: Firebase Authentication sends the email.
   // No Cloud Function, SMTP password, service-account key, or paid backend is used.
-  const verificationEmailSentForUid = new Set();
-  function verificationSentKey(uid) { return "alfachat_verification_sent_v1_" + String(uid || ""); }
-  function wasVerificationEmailSent(uid) {
-    try { return localStorage.getItem(verificationSentKey(uid)) === "1"; }
-    catch (_) { return verificationEmailSentForUid.has(uid); }
-  }
-  function markVerificationEmailSent(uid) {
-    verificationEmailSentForUid.add(uid);
-    try { localStorage.setItem(verificationSentKey(uid), "1"); } catch (_) {}
-  }
-
+  // There is no app-side one-send-per-browser lock. Firebase still enforces its
+  // own abuse protection, quotas and temporary throttling on the server.
   function getEmailVerificationActionSettings() {
     // Continue back to the exact current GitHub Pages / Netlify site path.
     const continueUrl = new URL("./index.html?emailVerified=1", window.location.href).toString();
@@ -1026,11 +1017,10 @@
   }
 
   async function sendSparkEmailVerification(user) {
-    if (!user || user.emailVerified || wasVerificationEmailSent(user.uid)) return false;
+    if (!user || user.emailVerified) return false;
     verificationEmailActionBusy = true;
     try {
       await user.sendEmailVerification(getEmailVerificationActionSettings());
-      markVerificationEmailSent(user.uid);
       currentAuthUser = user;
       showVerificationGate(user, "Firebase accepted the verification email request. Check your inbox and spam folder, then open the Verify Email link.");
       return true;
@@ -1039,34 +1029,24 @@
     }
   }
 
-  // Manual recovery path for an account whose first request failed (for example,
-  // before its website hostname was added to Firebase Authorized domains).
-  // A successful request is remembered on this browser to prevent repeat sends.
+  // Manual resend path. The app blocks simultaneous clicks while a request is
+  // in progress, but does not persist a local cooldown or hide the retry button.
   async function retrySparkVerification() {
     const user = auth.currentUser || currentAuthUser;
     const button = document.getElementById("verificationRetryButton");
     if (!user || user.emailVerified || !button || verificationEmailActionBusy) return;
-    if (wasVerificationEmailSent(user.uid)) {
-      button.hidden = true;
-      setVerificationNotice("A verification email was already requested successfully from this browser. Check your inbox and spam folder.", false);
-      return;
-    }
     verificationEmailActionBusy = true;
     button.disabled = true;
     button.textContent = "Sending…";
     try {
       await user.sendEmailVerification(getEmailVerificationActionSettings());
-      markVerificationEmailSent(user.uid);
-      button.hidden = true;
-      setVerificationNotice("Firebase accepted the verification email request. Check your inbox and spam folder.", false);
+      setVerificationNotice("Firebase accepted the verification email request. Check your inbox and spam folder. You may manually request another email if needed, subject to Firebase limits.", false);
     } catch (error) {
-      setVerificationNotice("The email was not sent. " + friendlyAuthError(error) + " Check the Authorized domains setting, then try again.", true);
+      setVerificationNotice("The email was not sent. " + friendlyAuthError(error) + " Firebase may temporarily throttle repeated requests. Check Authorized domains and try again later if this is a too-many-requests error.", true);
     } finally {
       verificationEmailActionBusy = false;
-      if (!wasVerificationEmailSent(user.uid)) {
-        button.disabled = false;
-        button.textContent = "Try sending verification email again";
-      }
+      button.disabled = false;
+      button.textContent = "Send verification email again";
     }
   }
 
@@ -1088,10 +1068,9 @@
     if (email) email.textContent = currentAuthUser?.email || "Email address unavailable";
     const retryButton = document.getElementById("verificationRetryButton");
     if (retryButton) {
-      const canRetry = !!nextUser && !nextUser.emailVerified && !wasVerificationEmailSent(nextUser.uid);
-      retryButton.hidden = !canRetry;
+      retryButton.hidden = !nextUser || !!nextUser.emailVerified;
       retryButton.disabled = false;
-      retryButton.textContent = "Send verification email";
+      retryButton.textContent = "Send verification email again";
     }
     if (authModal) authModal.style.display = "none";
     if (app) {
@@ -1519,8 +1498,8 @@
     }
   }
 
-  // Deliberately no automatic resend: one Firebase verification email is requested at signup only.
-  // Firebase's Auth action code controls its own validity and one-time use.
+  // No automatic resend: the user chooses when to request another email.
+  // Firebase controls action-code validity, quotas and backend throttling.
 
   async function refreshEmailVerification() {
     const user = auth.currentUser || currentAuthUser;
