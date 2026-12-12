@@ -1,1 +1,137 @@
 
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="color-scheme" content="dark">
+  <title>ALFAChat · Account Action</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080b12;--panel:#121a27;--line:#2c3a4e;--text:#edf2f7;--muted:#aab7ca;--gold:#efc66d;--bad:#ff8b8b;--good:#55d6a5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 50% 0%,rgba(239,198,109,.12),transparent 38%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+    .card{width:min(100%,490px);padding:clamp(24px,5vw,36px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,rgba(18,26,39,.98),rgba(9,14,23,.98));box-shadow:0 28px 90px rgba(0,0,0,.5)}
+    .brand{font-size:12px;font-weight:800;letter-spacing:.22em;color:var(--gold)}.symbol{width:58px;height:58px;margin:24px 0 16px;display:grid;place-items:center;border-radius:18px;border:1px solid var(--line);background:rgba(239,198,109,.09);color:var(--gold);font-size:28px}
+    h1{margin:0 0 10px;font-size:clamp(25px,6vw,32px);line-height:1.16;letter-spacing:-.035em}p{margin:0 0 14px;color:var(--muted)}
+    .status{min-height:52px;margin:22px 0;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.035);font-size:14px;overflow-wrap:anywhere}.status.good{border-color:rgba(85,214,165,.35);color:var(--good)}.status.bad{border-color:rgba(255,139,139,.35);color:var(--bad)}
+    button,a.button{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--gold);border-radius:12px;background:var(--gold);color:#17130a;text-decoration:none;font-weight:800;font-size:14px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{margin-top:10px;background:transparent!important;color:var(--text)!important;border-color:var(--line)!important}
+    label{display:block;margin:14px 0 6px;color:var(--muted);font-size:13px}input{width:100%;min-height:48px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#090f19;color:var(--text);font:inherit;outline:none}input:focus{border-color:var(--gold)}.form{margin:16px 0}.foot{margin-top:18px;font-size:12px;color:#8290a4}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">ALFACHAT · ACCOUNT SECURITY</div>
+    <div class="symbol" aria-hidden="true">✉</div>
+    <h1 id="heading">Confirm your email</h1>
+    <p id="intro">This Firebase link completes one account action. It does not sign you in or reveal conversations.</p>
+    <div id="status" class="status" role="status" aria-live="polite">Review the action, then continue.</div>
+    <button id="actionButton" type="button" hidden>Verify Email</button>
+    <form id="resetForm" class="form" hidden>
+      <label for="newPassword">New password</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="confirmPassword">Confirm new password</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required>
+      <button id="resetButton" type="submit">Save new password</button>
+    </form>
+    <a id="returnButton" class="button secondary" href="./index.html" hidden>Return to ALFAChat</a>
+    <div class="foot">Verification codes are single-use and their validity is controlled by Firebase Authentication. Do not forward account-action emails.</div>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script>
+    "use strict";
+    const firebaseConfig = {
+      apiKey: "AIzaSyD7LuGDeeoWKxmk0hClebp7RDHEA75-Bfc",
+      authDomain: "chat-b15e6.firebaseapp.com",
+      databaseURL: "https://chat-b15e6-default-rtdb.firebaseio.com",
+      projectId: "chat-b15e6",
+      storageBucket: "chat-b15e6.firebasestorage.app",
+      messagingSenderId: "578024069077",
+      appId: "1:578024069077:web:630d432253228eb8cd8f5c"
+    };
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("mode") || "";
+    const actionCode = params.get("oobCode") || "";
+    const auth = (firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig)).auth();
+    const heading = document.getElementById("heading");
+    const intro = document.getElementById("intro");
+    const statusBox = document.getElementById("status");
+    const actionButton = document.getElementById("actionButton");
+    const resetForm = document.getElementById("resetForm");
+    const returnButton = document.getElementById("returnButton");
+    let busy = false;
+
+    // Remove the action code from the address bar after capturing it in memory.
+    try { history.replaceState(null, "", location.pathname); } catch (_) {}
+    function status(message, kind) { statusBox.textContent = message; statusBox.className = "status" + (kind ? " " + kind : ""); }
+    function safeContinueUrl() {
+      const raw = params.get("continueUrl") || "";
+      try {
+        const url = new URL(raw);
+        if (url.origin === location.origin) return url.href;
+      } catch (_) {}
+      return new URL("./index.html?emailVerified=1", location.href).href;
+    }
+    function finish(message) {
+      heading.textContent = "Action completed";
+      status(message, "good");
+      actionButton.hidden = true;
+      resetForm.hidden = true;
+      returnButton.href = safeContinueUrl();
+      returnButton.hidden = false;
+    }
+    function fail(error) {
+      const code = String(error && error.code || "");
+      const expired = code.includes("expired-action-code") || code.includes("invalid-action-code");
+      status(expired ? "This link is invalid, expired, or already used. Return to ALFAChat and sign in to check your account." : (error && error.message ? error.message : "The action could not be completed. Check your connection and try again."), "bad");
+    }
+    if (!actionCode) {
+      actionButton.hidden = true;
+      status("This email action link is incomplete. Open the original link from the email.", "bad");
+    } else if (mode === "verifyEmail") {
+      heading.textContent = "Verify your email";
+      intro.textContent = "Confirm that you control this email address. Verification only unlocks the account; it does not sign you in.";
+      actionButton.hidden = false;
+      actionButton.addEventListener("click", async () => {
+        if (busy) return; busy = true; actionButton.disabled = true; actionButton.textContent = "Verifying…";
+        try { await auth.applyActionCode(actionCode); finish("Your email address has been verified by Firebase Authentication. Return to ALFAChat and sign in or refresh your session."); }
+        catch (error) { fail(error); actionButton.disabled = false; actionButton.textContent = "Try Verify Email again"; }
+        finally { busy = false; }
+      });
+    } else if (mode === "resetPassword") {
+      heading.textContent = "Reset your password";
+      intro.textContent = "Choose a new password for your ALFAChat account.";
+      auth.verifyPasswordResetCode(actionCode).then(email => {
+        status("Password reset requested for " + email + ". Use a strong password of at least 12 characters.");
+        resetForm.hidden = false;
+      }).catch(fail);
+      resetForm.addEventListener("submit", async event => {
+        event.preventDefault(); if (busy) return;
+        const password = document.getElementById("newPassword").value;
+        const confirm = document.getElementById("confirmPassword").value;
+        if (password.length < 12) return status("Use at least 12 characters for the new password.", "bad");
+        if (password !== confirm) return status("The passwords do not match.", "bad");
+        busy = true; const button = document.getElementById("resetButton"); button.disabled = true; button.textContent = "Saving…";
+        try { await auth.confirmPasswordReset(actionCode, password); finish("Your password has been changed. Return to ALFAChat and sign in with the new password."); }
+        catch (error) { fail(error); button.disabled = false; button.textContent = "Try saving again"; }
+        finally { busy = false; }
+      });
+    } else if (mode === "recoverEmail") {
+      heading.textContent = "Recover email address";
+      intro.textContent = "This action restores the previous email address for your account.";
+      actionButton.textContent = "Confirm email recovery"; actionButton.hidden = false;
+      actionButton.addEventListener("click", async () => {
+        if (busy) return; busy = true; actionButton.disabled = true; actionButton.textContent = "Processing…";
+        try { await auth.applyActionCode(actionCode); finish("The previous email address has been restored. Return to ALFAChat and sign in again."); }
+        catch (error) { fail(error); actionButton.disabled = false; actionButton.textContent = "Try again"; }
+        finally { busy = false; }
+      });
+    } else {
+      actionButton.hidden = true;
+      heading.textContent = "Unsupported email action";
+      status("This link type is not supported by this page. Return to ALFAChat and use the correct email.", "bad");
+    }
+  </script>
+</body>
+</html>
