@@ -89,6 +89,9 @@
       heading.textContent = "Verify your email";
       intro.textContent = "Check the email address tied to this Firebase verification link, then confirm it.";
       auth.checkActionCode(actionCode).then(info => {
+        if (info && info.operation && info.operation !== "VERIFY_EMAIL") {
+          throw new Error("This link is not an email-verification action. Open the newest verification email.");
+        }
         actionEmail = info && info.data ? (info.data.email || "") : "";
         status(actionEmail ? `This link is for ${actionEmail}. Press Verify Email to complete verification.` : "This link is valid. Press Verify Email to complete verification.");
         actionButton.hidden = false;
@@ -98,7 +101,15 @@
         busy = true; actionButton.disabled = true; actionButton.textContent = "Verifying…";
         try {
           await auth.applyActionCode(actionCode);
-          finish(actionEmail ? `Firebase successfully verified ${actionEmail}. Return to ALFAChat and sign in with this same email address.` : "Firebase successfully verified this email address. Return to ALFAChat and refresh your sign-in.");
+          // Firebase applies the one-time code server-side. If this browser also
+          // has the same account signed in, refresh it before returning.
+          if (auth.currentUser) {
+            try {
+              await auth.currentUser.reload();
+              await auth.currentUser.getIdToken(true);
+            } catch (_) { /* The verification action already succeeded. */ }
+          }
+          finish(actionEmail ? `Firebase successfully verified ${actionEmail}. Return to ALFAChat and press “I have verified — continue”.` : "Firebase successfully verified this email address. Return to ALFAChat and refresh the status.");
         } catch (error) { fail(error); actionButton.disabled = false; actionButton.textContent = "Try Verify Email again"; }
         finally { busy = false; }
       });
