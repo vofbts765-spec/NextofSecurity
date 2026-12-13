@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -857,6 +858,20 @@ body {
     }
 
   @media(max-width:600px){.room-request-row{flex-direction:column;align-items:stretch}.room-request-actions{width:100%}.room-request-actions button{flex:1}.support-panel .row button{width:100%}}
+
+    .group-admin-settings{display:grid;gap:8px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+    .group-admin-settings>b{font-size:13px;color:var(--text)}
+    .group-admin-settings>small{color:var(--muted);font-size:11px}
+    .group-admin-settings .switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+    .member-list-heading{padding:8px 2px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+    .member-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .member-line>span{min-width:0;flex:1}
+    .member-line button{flex:0 0 auto}
+    @media(max-width:600px){
+      .group-admin-settings{padding:11px}
+      .member-line{align-items:flex-start}
+      .member-line button{min-height:34px}
+    }
 </style>
 </head>
 <body data-theme="dark">
@@ -875,7 +890,7 @@ body {
       <div class="message-search-bar" id="messageSearchBar"><input id="messageSearchInput" type="search" maxlength="100" placeholder="Search recent messages in this chat…" aria-label="Search recent messages"><span id="messageSearchCount">Latest 100 messages</span><button type="button" class="message-search-clear" id="clearMessageSearchBtn">Clear</button></div>
       <section class="pinned-messages-bar hidden" id="pinnedMessagesBar" aria-label="Pinned group messages"><div class="pinned-bar-heading"><strong>📌 Pinned messages</strong><span id="pinnedCountLabel">0/5</span></div><div class="pinned-message-list" id="pinnedMessagesList"></div></section>
       <section class="messages" id="messages"><div class="empty-state"><div class="empty-icon">✦</div><b>Welcome to ALFAChat</b><p>Your verified account is ready. Start a conversation or open a room.</p></div></section>
-      <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this project.</div></div>
+      <div class="composer-wrap"><div class="notice hidden" id="composerPolicyNotice" role="status"></div><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this project.</div></div>
     </main>
 
     <!-- Mobile second section: visited rooms, developer information and account settings -->
@@ -883,7 +898,7 @@ body {
       <header class="space-header">
         <div>
           <span class="space-kicker">YOUR ALFACHAT</span>
-          <h1>Visited Rooms</h1>
+          <h1>My Space</h1>
           <p>Your groups, account controls and platform information.</p>
         </div>
         <span class="space-secure-pill">● Secure account</span>
@@ -978,7 +993,7 @@ body {
       </button>
       <button type="button" class="mobile-tab" id="tabVisitedBtn" aria-current="false">
         <span class="mobile-tab-icon">🔒</span>
-        <span>Visited Rooms</span>
+        <span>My Space</span>
       </button>
     </nav>
   </div>
@@ -1115,7 +1130,7 @@ body {
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
   const $ = id => document.getElementById(id);
-  const paths = { profiles:'v1/profiles', publicProfiles:'v1/publicProfiles', blocks:'v1/blocks', reports:'v1/reportCenter', userReports:'v1/userReports', joinRequests:'v1/roomJoinRequests', accountStatus:'v1/accountStatus', announcements:'v1/announcements', platformSettings:'v1/platformSettings', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence', reactions:'v1/messageReactions', pins:'v1/roomPins' };
+  const paths = { profiles:'v1/profiles', publicProfiles:'v1/publicProfiles', displayNameIndex:'v1/displayNameIndex', blocks:'v1/blocks', reports:'v1/reportCenter', userReports:'v1/userReports', joinRequests:'v1/roomJoinRequests', accountStatus:'v1/accountStatus', announcements:'v1/announcements', platformSettings:'v1/platformSettings', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence', reactions:'v1/messageReactions', pins:'v1/roomPins' };
   let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, reactionsRef = null, pinsRef = null, joinRequestsRef = null, roomDirectoryRef = null, presenceConnectionRef = null, publicProfilesRef = null, blocksRef = null, myReportsRef = null, announcementsRef = null, accountStatusRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false, publicNames = {}, blockedUsers = {}, activeMessageRows = [], pendingReport = null, currentReactions = {}, currentPins = {}, messageSearchQuery = '', editingMessageId = null, visitedRenderToken = 0;
   const maxFileBytes = 250 * 1024;
   const PIN_SLOT_KEYS = ['slot1','slot2','slot3','slot4','slot5'];
@@ -1130,9 +1145,76 @@ body {
 
   function toast(message){ $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3300); }
   function setError(id,message){ $(id).textContent = message || ''; }
-  function safeName(value){ return String(value||'').trim().replace(/[<>]/g,'').slice(0,32); }
+  function safeName(value){ return String(value||'').normalize('NFKC').trim().replace(/[<>]/g,'').replace(/\s+/g,' ').slice(0,32); }
+  function displayNameKey(value){
+    const normalized=String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+    const bytes=new TextEncoder().encode(normalized);let binary='';
+    for(const byte of bytes)binary+=String.fromCharCode(byte);
+    return 'dn_'+btoa(binary).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  }
+  async function reserveDisplayName(name,uid){
+    const candidate=safeName(name);if(candidate.length<2)throw new Error('Display name must contain at least 2 characters.');
+    const key=displayNameKey(candidate);
+    // Public display names are not private account data; scan them to include older profiles that predate the unique-name index.
+    const publicSnap=await db.ref(paths.publicProfiles).once('value');
+    const publicProfiles=publicSnap.val()||{};
+    const normalized=displayNameKey(candidate);
+    const collision=Object.entries(publicProfiles).some(([otherUid,entry])=>otherUid!==uid&&entry?.displayName&&displayNameKey(entry.displayName)===normalized);
+    if(collision){const error=new Error('This display name is already taken. Please choose a different name.');error.code='ALFA/DISPLAY-NAME-TAKEN';throw error;}
+    const ref=db.ref(paths.displayNameIndex+'/'+key);
+    const result=await ref.transaction(current=>current===null||current===uid?uid:undefined,undefined,false);
+    if(!result.committed){const error=new Error('This display name is already taken. Please choose a different name.');error.code='ALFA/DISPLAY-NAME-TAKEN';throw error;}
+    return key;
+  }
+  async function releaseDisplayName(key,uid){
+    if(!key||!uid)return;
+    const ref=db.ref(paths.displayNameIndex+'/'+key);
+    await ref.transaction(current=>current===uid?null:undefined,undefined,false);
+  }
+  async function ensureUniqueProfileName(user,profileRecord,profileRef){
+    const original=safeName(profileRecord.displayName||user.displayName||'ALFA member')||'ALFA member';
+    const oldKey=profileRecord.displayNameKey||'';let candidate=original,key='';
+    for(let attempt=1;attempt<=50;attempt++){
+      try{key=await reserveDisplayName(candidate,user.uid);break;}
+      catch(error){
+        if(error?.code!=='ALFA/DISPLAY-NAME-TAKEN')throw error;
+        const suffix=' '+String(attempt+1);
+        candidate=original.slice(0,Math.max(2,32-suffix.length))+suffix;
+      }
+    }
+    if(!key)throw new Error('Could not reserve a unique display name. Please contact ALFAChat support.');
+    const changed=candidate!==profileRecord.displayName||oldKey!==key;
+    if(changed){
+      await user.updateProfile({displayName:candidate});
+      await profileRef.update({displayName:candidate,displayNameKey:key,settings:profileRecord.settings||{theme:'dark',presenceVisible:true,notifications:false}});
+      await db.ref(paths.publicProfiles+'/'+user.uid).update({displayName:candidate,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+      if(oldKey&&oldKey!==key)await releaseDisplayName(oldKey,user.uid).catch(()=>{});
+    }
+    profileRecord.displayName=candidate;profileRecord.displayNameKey=key;
+    return profileRecord;
+  }
+  function isGroupAdmin(room,uid=currentUser?.uid){
+    return !!room&&!!uid&&(room.ownerUid===uid||room.admins?.[uid]===true);
+  }
+  function groupAdminCount(room){return Object.keys(room?.admins||{}).filter(uid=>room.admins[uid]===true).length+(room?.ownerUid?1:0);}
+  async function changeRoomMemberCount(roomId,delta){
+    const ref=db.ref(paths.directory+'/'+roomId+'/memberCount');
+    const currentSnap=await ref.once('value');
+    let actualCount=null;
+    if(!currentSnap.exists()){
+      const membersSnap=await db.ref(paths.members+'/'+roomId).once('value');
+      actualCount=membersSnap.numChildren();
+    }
+    const tx=await ref.transaction(current=>{
+      const next=current===null?actualCount:Number(current)+delta;
+      if(!Number.isFinite(next)||next<1)return;
+      return next;
+    },undefined,false);
+    if(!tx.committed)throw new Error('Could not update the group member count.');
+  }
   function roomKey(value){ return String(value||'').toLowerCase().trim().replace(/[^a-z0-9_-]/g,'-').replace(/-+/g,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,40); }
   function initials(name){ return (String(name||'A').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('')||'A').toUpperCase(); }
+  function roomCountLabel(room){return room&&room.memberCount!==undefined&&room.memberCount!==null&&Number.isFinite(Number(room.memberCount))?Number(room.memberCount)+' members':'Member count syncing';}
   function friendlyError(error){
     const map={ 'auth/email-already-in-use':'This email already has an account. Sign in instead.', 'auth/invalid-email':'Enter a valid email address.', 'auth/weak-password':'Use a password with at least 8 characters.', 'auth/user-not-found':'No account was found for this email.', 'auth/wrong-password':'The password is incorrect.', 'auth/invalid-credential':'Email or password is incorrect.', 'auth/too-many-requests':'ALFAchat has temporarily limited requests. Pause; repeated attempts will not help.', 'auth/unauthorized-continue-uri':'A ALFAChat email action domain is not configured. This build uses the default handler; check Authorized domains and Email templates.', 'auth/requires-recent-login':'Sign out and sign in again, then retry this change.', 'auth/network-request-failed':'Network error. Check your connection and try again.', 'auth/operation-not-allowed':'Email/Password sign-in is not enabled in ALFAChat Authentication.', 'auth/unauthorized-domain':'Add this website hostname under ALFAChat Authentication → Settings → Authorized domains.', 'auth/invalid-api-key':'The ALFAChat Web App configuration does not match this project.'};
     const fallback=String(error?.message||'Something went wrong. Please try again.');
@@ -1184,9 +1266,18 @@ body {
         if(password!==$('confirmPasswordInput').value) throw new Error('The passwords do not match.');
         if(password.length<8) throw new Error('Use at least 8 characters for your password.');
         const credential=await auth.createUserWithEmailAndPassword(email,password); const user=credential.user;
-        await user.updateProfile({displayName});
-        const newProfile={email,displayName,createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
-        await db.ref(paths.profiles+'/'+user.uid).set(newProfile);
+        let reservedNameKey='';
+        try{
+          reservedNameKey=await reserveDisplayName(displayName,user.uid);
+          await user.updateProfile({displayName});
+          const newProfile={email,displayName,displayNameKey:reservedNameKey,createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
+          await db.ref(paths.profiles+'/'+user.uid).set(newProfile);
+        }catch(profileError){
+          if(reservedNameKey)await releaseDisplayName(reservedNameKey,user.uid).catch(()=>{});
+          await user.delete().catch(()=>{});
+          await auth.signOut().catch(()=>{});
+          throw profileError;
+        }
         try{ await sendVerification(user); showPending(user,'Verification email sent. Check your inbox and spam folder.'); }
         catch(error){ showPending(user,'Your account was created, but ALFAChat did not send the email: '+friendlyError(error)); }
       }else{
@@ -1226,9 +1317,16 @@ body {
     }
     const profileRef=db.ref(paths.profiles+'/'+user.uid); const snapshot=await profileRef.once('value');
     if(!snapshot.exists()){
-      profile={email:user.email,displayName:user.displayName||'ALFA member',createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
-      await profileRef.set(profile);
-    }else{profile=snapshot.val();profile.settings={theme:'dark',presenceVisible:true,notifications:false,...(profile.settings||{})};if(!snapshot.child('settings').exists())await profileRef.child('settings').set(profile.settings);}
+      const initialName=safeName(user.displayName||'ALFA member');
+      const nameKey=await reserveDisplayName(initialName,user.uid);
+      profile={email:user.email,displayName:initialName,displayNameKey:nameKey,createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
+      try{await profileRef.set(profile);}catch(error){await releaseDisplayName(nameKey,user.uid).catch(()=>{});throw error;}
+    }else{
+      profile=snapshot.val();
+      profile.settings={theme:'dark',presenceVisible:true,notifications:false,...(profile.settings||{})};
+    }
+    profile=await ensureUniqueProfileName(user,profile,profileRef);
+    if(snapshot.exists()&&!snapshot.child('settings').exists())await profileRef.child('settings').set(profile.settings);
     const publicProfileRef=db.ref(paths.publicProfiles+'/'+user.uid);
     const publicProfileSnap=await publicProfileRef.once('value');
     if(!publicProfileSnap.exists()||publicProfileSnap.child('displayName').val()!==(profile.displayName||user.displayName||'ALFA member')){
@@ -1236,7 +1334,7 @@ body {
     }
     listenPublicProfiles();listenBlockedUsers();
     $('authOverlay').classList.add('hidden');$('verifyOverlay').classList.add('hidden');$('appShell').hidden=false;
-    $('sidebarName').textContent=profile.displayName||user.displayName||'ALFA member';$('sidebarEmail').textContent=user.email||'';$('avatarInitial').textContent=initials(profile.displayName||user.displayName);
+    $('sidebarName').textContent=profile.displayName||user.displayName||'ALFA member';$('sidebarEmail').textContent=user.email||'';$('avatarInitial').textContent=initials(profile.displayName||user.displayName);$('settingsName').value=profile.displayName||user.displayName||'ALFA member';
     setTheme(profile.settings.theme||'dark'); $('themeSelect').value=profile.settings.theme||'dark'; $('presenceToggle').checked=profile.settings.presenceVisible!==false; $('notificationsToggle').checked=!!profile.settings.notifications;
     setPresence(); listenDirectory(); listenUserReports(); listenAnnouncements(); listenAccountStatus(); openGlobalChat();
   }
@@ -1377,7 +1475,7 @@ body {
   async function saveSettingsPatch(patch){if(!currentUser)throw new Error('Sign in first.');profile.settings={...(profile.settings||{}),...patch};await db.ref(paths.profiles+'/'+currentUser.uid+'/settings').update(patch);}
   function setPresence(){if(!currentUser)return;const ref=db.ref(paths.presence+'/'+currentUser.uid);if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}if(profile?.settings?.presenceVisible===false){ref.remove().catch(()=>{});return;}presenceConnectionRef=db.ref('.info/connected');presenceConnectionRef.on('value',snap=>{if(snap.val()===true&&currentUser){ref.onDisconnect().remove();ref.set({displayName:profile.displayName||currentUser.displayName||'Member',lastChanged:firebase.database.ServerValue.TIMESTAMP});}});}
 
-  function listenDirectory(){if(roomDirectoryRef)roomDirectoryRef.off();roomDirectoryRef=db.ref(paths.directory);roomDirectoryRef.on('value',snap=>{roomDirectory=snap.val()||{};renderRooms();renderVisitedRooms();});}
+  function listenDirectory(){if(roomDirectoryRef)roomDirectoryRef.off();roomDirectoryRef=db.ref(paths.directory);roomDirectoryRef.on('value',snap=>{roomDirectory=snap.val()||{};renderRooms();renderVisitedRooms();if(currentRoom!=='global')updateComposerPolicy();});}
   function renderRooms(){
     const list=$('roomList'); if(!list)return; list.innerHTML='';
     const query=String($('roomSearchInput')?.value||'').trim().toLowerCase();
@@ -1391,7 +1489,7 @@ body {
       const icon=document.createElement('span');icon.className='room-lock';icon.textContent=room.isPrivate?'🔒':'#';
       const info=document.createElement('span');
       const title=document.createElement('b');title.textContent=room.name||id;
-      const meta=document.createElement('small');meta.textContent=(room.isPrivate?'Private · Password + owner approval':'Public · Password for direct entry')+' · '+(room.ownerName||'Member');
+      const meta=document.createElement('small');meta.textContent=(room.isPrivate?'Private · Password + admin approval':'Public · Password for direct entry')+' · '+(room.ownerName||'Member')+' · '+roomCountLabel(room);
       const tags=document.createElement('div');tags.className='room-tags';tags.textContent=room.keywords||'Password required';
       info.append(title,meta,tags);button.append(icon,info);
       button.addEventListener('click',()=>{joinRoom(id);$('sidebar').classList.remove('mobile-open');});
@@ -1429,17 +1527,27 @@ body {
       const icon=document.createElement('span');icon.className='visited-room-icon';icon.textContent=room.isPrivate?'🔒':'#';
       const meta=document.createElement('span');meta.className='visited-room-meta';
       const title=document.createElement('b');title.textContent=room.name||id;
-      const detail=document.createElement('small');detail.textContent=(room.isPrivate?'Private · Password + admin approval':'Public · Password required')+' · Admin: '+(room.ownerName||'Member');
+      const detail=document.createElement('small');detail.textContent=(room.isPrivate?'Private · Password + admin approval':'Public · Password required')+' · '+roomCountLabel(room)+' · Admin: '+(room.ownerName||'Member');
       meta.append(title,detail);
+      if(room.memberCount===undefined||room.memberCount===null){
+        db.ref(paths.members+'/'+id).once('value').then(memberSnap=>{
+          if(!card.isConnected)return;
+          const count=Math.max(1,memberSnap.numChildren());
+          detail.textContent=(room.isPrivate?'Private · Password + admin approval':'Public · Password required')+' · '+count+' members · Admin: '+(room.ownerName||'Member');
+          if(isGroupAdmin(room))db.ref(paths.directory+'/'+id+'/memberCount').set(count).then(()=>{if(roomDirectory[id])roomDirectory[id].memberCount=count;renderRooms();}).catch(()=>{});
+        }).catch(()=>{});
+      }
       const arrow=document.createElement('span');arrow.className='visited-room-arrow';arrow.textContent='›';
       button.append(icon,meta,arrow);
       button.addEventListener('click',()=>{showChatWorkspace();joinRoom(id);});
-      if(room.ownerUid===currentUser.uid){
+      if(isGroupAdmin(room)){
         const roomActions=document.createElement('div');roomActions.className='visited-room-actions';
+        const manageButton=document.createElement('button');manageButton.type='button';manageButton.className='secondary';manageButton.textContent='Manage group';
+        manageButton.addEventListener('click',async event=>{event.stopPropagation();try{await enterRoom(id,room);await showMembers();}catch(error){toast('Could not open group settings: '+friendlyError(error));}});
         const privacyButton=document.createElement('button');privacyButton.type='button';privacyButton.className='secondary';
         privacyButton.textContent=room.isPrivate?'Switch to Public':'Switch to Private';
         privacyButton.addEventListener('click',event=>{event.stopPropagation();toggleGroupPrivacy(id);});
-        roomActions.append(privacyButton);card.append(button,roomActions);
+        roomActions.append(manageButton,privacyButton);card.append(button,roomActions);
       }else{
         card.append(button);
       }
@@ -1454,13 +1562,13 @@ body {
         if(renderId!==visitedRenderToken||!card.isConnected)return;
         const pins=normalizeRoomPins(snap.val()||{});const entries=Object.entries(pins).sort((a,b)=>(b[1]?.pinnedAt||0)-(a[1]?.pinnedAt||0));
         pinsCount.textContent=entries.length+'/5 pins';pinsBody.innerHTML='';
-        if(!entries.length){const empty=document.createElement('div');empty.className='visited-pin-empty';empty.textContent=room.ownerUid===currentUser.uid?'No pinned messages. You can pin up to 5 messages from this group.':'No pinned messages in this group.';pinsBody.append(empty);return;}
+        if(!entries.length){const empty=document.createElement('div');empty.className='visited-pin-empty';empty.textContent=isGroupAdmin(room)?'No pinned messages. Group admins can pin up to 5 messages.':'No pinned messages in this group.';pinsBody.append(empty);return;}
         entries.forEach(([messageId,pin])=>{
           const row=document.createElement('div');row.className='visited-pin-row';
           const text=document.createElement('div');text.className='visited-pin-text';
           text.textContent=(pin.senderName||'Member')+': '+(pin.messagePreview||'Pinned message');
           row.append(text);
-          if(room.ownerUid===currentUser.uid){
+          if(isGroupAdmin(room)){
             const unpin=document.createElement('button');unpin.type='button';unpin.textContent='Unpin';
             unpin.addEventListener('click',async()=>{unpin.disabled=true;try{await db.ref(paths.pins+'/'+id+'/'+(pin._slot||messageId)).remove();toast('Pinned message removed. Pin space is available again.');renderVisitedRooms();}catch(error){toast('Could not unpin message: '+friendlyError(error));unpin.disabled=false;}});
             row.append(unpin);
@@ -1503,7 +1611,7 @@ body {
     currentReactions={};currentPins={};renderPinnedMessagesBar();
   }
   function openGlobalChat(){
-    stopRoomListeners();currentRoom='global';messageSearchQuery='';if($('messageSearchInput'))$('messageSearchInput').value='';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';
+    stopRoomListeners();currentRoom='global';updateComposerPolicy();messageSearchQuery='';if($('messageSearchInput'))$('messageSearchInput').value='';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';
     $('membersBtn').classList.add('hidden');$('requestsBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');
     $('pinnedMessagesBar').classList.add('hidden');
     loadMessages(db.ref(paths.global));renderRooms();
@@ -1516,7 +1624,7 @@ body {
       if(currentRoom!==id)return;
       currentPins=normalizeRoomPins(snap.val()||{});
       renderPinnedMessagesBar();renderCurrentMessages();
-      if(room.ownerUid===currentUser.uid)renderVisitedRooms();
+      renderVisitedRooms();
     },error=>{if(currentRoom===id)toast('Pinned messages could not be loaded: '+friendlyError(error));});
   }
   function renderPinnedMessagesBar(){
@@ -1619,25 +1727,30 @@ body {
       actions.append(report,block);
     }
     const room=currentRoom==='global'?null:roomDirectory[currentRoom];
-    if(room&&room.ownerUid===currentUser.uid){
+    if(room&&isGroupAdmin(room)){
       const pin=document.createElement('button');pin.type='button';pin.className='message-action pin';pin.textContent=currentPins?.[id]?'Unpin':'Pin';
       pin.addEventListener('click',()=>togglePinMessage(id,data));actions.append(pin);
     }
     if(actions.childElementCount)item.append(actions);
-    const reactionRow=document.createElement('div');reactionRow.className='reaction-strip';
-    const ownReactions=currentReactions?.[id]||{};
-    ['👍','❤️','😂','😮'].forEach(emoji=>{
-      const users=Object.entries(ownReactions).filter(([,value])=>value===emoji);
-      const active=ownReactions[currentUser.uid]===emoji;
-      const button=document.createElement('button');button.type='button';button.className='reaction-button'+(active?' active':'');button.setAttribute('aria-label','React '+emoji);
-      const glyph=document.createElement('span');glyph.textContent=emoji;
-      const count=document.createElement('small');count.textContent=String(users.length);
-      button.append(glyph,count);button.addEventListener('click',()=>toggleReaction(id,emoji));reactionRow.append(button);
-    });
-    item.append(reactionRow);box.append(item);
+    if(data.uid!==currentUser.uid){
+      const reactionRow=document.createElement('div');reactionRow.className='reaction-strip';
+      const ownReactions=currentReactions?.[id]||{};
+      ['👍','❤️','😂','😮'].forEach(emoji=>{
+        const users=Object.entries(ownReactions).filter(([,value])=>value===emoji);
+        const active=ownReactions[currentUser.uid]===emoji;
+        const button=document.createElement('button');button.type='button';button.className='reaction-button'+(active?' active':'');button.setAttribute('aria-label','React '+emoji);
+        const glyph=document.createElement('span');glyph.textContent=emoji;
+        const count=document.createElement('small');count.textContent=String(users.length);
+        button.append(glyph,count);button.addEventListener('click',()=>toggleReaction(id,emoji));reactionRow.append(button);
+      });
+      item.append(reactionRow);
+    }
+    box.append(item);
   }
   async function toggleReaction(messageId,emoji){
     if(!currentUser||!['👍','❤️','😂','😮'].includes(emoji))return;
+    const target=activeMessageRows.find(row=>row.id===messageId);
+    if(!target||target.data?.uid===currentUser.uid){toast('You can react to other members’ messages, not your own.');return;}
     const scope=currentRoom==='global'?'global':currentRoom;
     const ref=db.ref(paths.reactions+'/'+scope+'/'+messageId+'/'+currentUser.uid);
     try{
@@ -1646,22 +1759,27 @@ body {
     }catch(error){toast('Could not save reaction: '+friendlyError(error));}
   }
   async function togglePinMessage(messageId,data){
-    const room=roomDirectory[currentRoom];if(currentRoom==='global'||!room||room.ownerUid!==currentUser.uid){toast('Only this group’s admin can pin messages.');return;}
+    const room=roomDirectory[currentRoom];
+    if(currentRoom==='global'||!isGroupAdmin(room)){toast('Only this group’s admin can pin messages.');return;}
     try{
       const existing=currentPins?.[messageId];
       if(existing){
-        const existingSlot=existing._slot||messageId;
-        await db.ref(paths.pins+'/'+currentRoom+'/'+existingSlot).remove();
+        await db.ref(paths.pins+'/'+currentRoom+'/'+(existing._slot||messageId)).remove();
         toast('Message unpinned.');return;
       }
-      const count=Object.keys(currentPins||{}).length;
-      if(count>=5){toast('This group already has 5 pinned messages. Unpin one from My Space → Visited Rooms to free a slot.');return;}
-      const occupied=new Set(Object.values(currentPins||{}).map(pin=>pin?._slot).filter(slot=>PIN_SLOT_KEYS.includes(slot)));
-      const availableSlot=PIN_SLOT_KEYS.find(slot=>!occupied.has(slot));
-      if(!availableSlot){toast('All 5 pin slots are occupied. Unpin one from Visited Rooms first.');return;}
+      const latestSnap=await db.ref(paths.pins+'/'+currentRoom).once('value');
+      const latest=normalizeRoomPins(latestSnap.val()||{});
+      if(latest[messageId]){toast('This message is already pinned.');return;}
+      if(Object.keys(latest).length>=5){toast('This group already has 5 pinned messages. Unpin one from My Space to free a slot.');return;}
       const preview=String(data.text||('Shared '+(data.kind||'attachment'))).slice(0,180);
-      await db.ref(paths.pins+'/'+currentRoom+'/'+availableSlot).set({messageId,senderUid:String(data.uid||'').slice(0,128),senderName:displayNameFor(data.uid,data.displayName||'Member').slice(0,32),messagePreview:preview,pinnedByUid:currentUser.uid,pinnedAt:firebase.database.ServerValue.TIMESTAMP});
-      toast('Message pinned. '+(count+1)+'/5 pins used in this group.');
+      const record={messageId,senderUid:String(data.uid||'').slice(0,128),senderName:displayNameFor(data.uid,data.displayName||'Member').slice(0,32),messagePreview:preview,pinnedByUid:currentUser.uid,pinnedAt:Date.now()};
+      let committedSlot='';
+      for(const slot of PIN_SLOT_KEYS){
+        const result=await db.ref(paths.pins+'/'+currentRoom+'/'+slot).transaction(current=>current===null?record:undefined,undefined,false);
+        if(result.committed){committedSlot=slot;break;}
+      }
+      if(!committedSlot)throw new Error('All five pin slots are currently occupied. Remove a pin and try again.');
+      toast('Message pinned. Maximum 5 pins per group.');
     }catch(error){toast('Pin action failed: '+friendlyError(error));}
   }
   function openEditMessage(id,data){
@@ -1728,8 +1846,8 @@ body {
     }finally{button.disabled=false;}
   }
   function activeMessageRef(){return currentRoom==='global'?db.ref(paths.global):db.ref(paths.roomMessages+'/'+currentRoom);}
-  async function sendPayload(payload){if(!currentUser||!currentUser.emailVerified){toast('Verify your email before chatting.');return;}const ref=activeMessageRef();const record={uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',createdAt:firebase.database.ServerValue.TIMESTAMP,...payload};await ref.push(record);}
-  async function sendText(){const input=$('messageInput');const text=input.value.trim();if(!text)return;input.disabled=true;$('sendBtn').disabled=true;try{await sendPayload({kind:'text',text});input.value='';input.style.height='auto';}catch(error){toast('Message not sent: '+friendlyError(error));}finally{input.disabled=false;$('sendBtn').disabled=false;input.focus();}}
+  async function sendPayload(payload){if(!currentUser||!currentUser.emailVerified){toast('Verify your email before chatting.');return;}const activeRoom=currentRoom==='global'?null:roomDirectory[currentRoom];if(activeRoom?.settings?.adminOnlyMessages===true&&!isGroupAdmin(activeRoom)){throw new Error('Only group admins can send messages in this group.');}const ref=activeMessageRef();const record={uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',createdAt:firebase.database.ServerValue.TIMESTAMP,...payload};await ref.push(record);}
+  async function sendText(){const input=$('messageInput');const text=input.value.trim();if(!text)return;input.disabled=true;$('sendBtn').disabled=true;try{await sendPayload({kind:'text',text});input.value='';input.style.height='auto';}catch(error){toast('Message not sent: '+friendlyError(error));}finally{const restricted=currentRoom!=='global'&&roomDirectory[currentRoom]?.settings?.adminOnlyMessages===true&&!isGroupAdmin(roomDirectory[currentRoom]);input.disabled=restricted;$('sendBtn').disabled=restricted;input.focus();}}
   $('sendBtn').addEventListener('click',sendText);$('messageInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText();}});$('messageInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,130)+'px';});
   $('messageSearchInput').addEventListener('input',event=>{messageSearchQuery=event.target.value.slice(0,100);renderCurrentMessages();});$('clearMessageSearchBtn').addEventListener('click',()=>{$('messageSearchInput').value='';messageSearchQuery='';renderCurrentMessages();});
   $('closeEditMessageBtn').addEventListener('click',closeEditMessage);$('cancelMessageEditBtn').addEventListener('click',closeEditMessage);$('saveMessageEditBtn').addEventListener('click',saveMessageEdit);$('editMessageInput').addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')saveMessageEdit();});
@@ -1761,7 +1879,7 @@ body {
     const saltBytes=crypto.getRandomValues(new Uint8Array(16));
     const passwordSalt=toBase64(saltBytes);
     const ownerName=profile.displayName||currentUser.displayName||'Member';
-    const record={name,ownerUid:currentUser.uid,ownerName,isPrivate,keywords:keywords.join(', '),searchText:[name,...keywords].join(' ').toLowerCase(),passwordSalt,createdAt:Date.now()};
+    const record={name,ownerUid:currentUser.uid,ownerName,isPrivate,keywords:keywords.join(', '),searchText:[name,...keywords].join(' ').toLowerCase(),passwordSalt,memberCount:1,admins:{},settings:{adminOnlyMessages:false},createdAt:Date.now()};
     try{
       const passwordHash=await deriveRoomPasswordProof(password,passwordSalt);
       const ref=db.ref(paths.directory+'/'+id);
@@ -1840,6 +1958,7 @@ body {
           displayName:profile.displayName||currentUser.displayName||'Member',
           joinedAt:firebase.database.ServerValue.TIMESTAMP
         });
+        try{await changeRoomMemberCount(id,1);}catch(countError){await db.ref(paths.members+'/'+id+'/'+currentUser.uid).remove().catch(()=>{});throw countError;}
         await proofRef.remove().catch(()=>{});
         $('joinRoomOverlay').classList.add('hidden');$('joinRoomPassword').value='';pendingJoinRoomId=null;
         await enterRoom(id,room);
@@ -1855,7 +1974,7 @@ body {
     }finally{button.disabled=false;}
   }
   async function toggleGroupPrivacy(id){
-    const room=roomDirectory[id];if(!room||room.ownerUid!==currentUser.uid)return;
+    const room=roomDirectory[id];if(!isGroupAdmin(room))return;
     const nextPrivate=!room.isPrivate;
     const message=nextPrivate
       ? 'Switch this group to PRIVATE? New members will need the password and your approval.'
@@ -1893,7 +2012,7 @@ body {
   function listenJoinRequestCount(id,room){
     if(joinRequestsRef){joinRequestsRef.off();joinRequestsRef=null;}
     const button=$('requestsBtn');
-    const isOwner=!!room&&room.ownerUid===currentUser.uid;
+    const isOwner=isGroupAdmin(room);
     button.classList.toggle('hidden',!isOwner);
     if(!isOwner)return;
     joinRequestsRef=db.ref(paths.joinRequests+'/'+id);
@@ -1905,7 +2024,7 @@ body {
   }
   async function updateJoinRequestsButton(id,room){
     const button=$('requestsBtn');if(!button)return;
-    const isOwner=!!room&&room.ownerUid===currentUser.uid;
+    const isOwner=isGroupAdmin(room);
     button.classList.toggle('hidden',!isOwner);
     if(!isOwner){button.textContent='Join requests';return;}
     try{
@@ -1917,7 +2036,7 @@ body {
   }
   async function showJoinRequests(){
     const id=currentRoom,room=roomDirectory[id];
-    if(id==='global'||!room||room.ownerUid!==currentUser.uid){toast('Only this group’s admin can review join requests.');return;}
+    if(id==='global'||!isGroupAdmin(room)){toast('Only this group’s admins can review join requests.');return;}
     const list=$('roomRequestsList');list.innerHTML='<div class="notice">Loading requests…</div>';
     $('roomRequestsOverlay').classList.remove('hidden');
     try{
@@ -1946,7 +2065,7 @@ body {
   }
   async function reviewJoinRequest(roomId,uid,request,decision,button){
     const room=roomDirectory[roomId];
-    if(!room||room.ownerUid!==currentUser.uid||request?.status!=='pending')return;
+    if(!isGroupAdmin(room)||request?.status!=='pending')return;
     if(!confirm((decision==='approved'?'Approve ':'Deny ')+(request.displayName||'this member')+'?'))return;
     button.disabled=true;
     const reviewedAt=firebase.database.ServerValue.TIMESTAMP;
@@ -1968,9 +2087,26 @@ body {
     };
     try{
       await db.ref().update(updates);
+      if(decision==='approved'){
+        try{await changeRoomMemberCount(roomId,1);}
+        catch(countError){
+          const rollback={};
+          rollback[paths.members+'/'+roomId+'/'+uid]=null;
+          rollback[paths.joinRequests+'/'+roomId+'/'+uid]={uid,displayName:request.displayName||'Member',requestedAt:request.requestedAt,status:'pending'};
+          await db.ref().update(rollback).catch(()=>{});
+          throw countError;
+        }
+      }
       await showJoinRequests();
+      renderRooms();renderVisitedRooms();
       toast(decision==='approved'?'Member approved and added to the group.':'Join request denied. The user may submit a new request later.');
     }catch(error){toast('Could not update the request: '+friendlyError(error));button.disabled=false;}
+  }
+  function updateComposerPolicy(){
+    const restricted=currentRoom!=='global'&&roomDirectory[currentRoom]?.settings?.adminOnlyMessages===true&&!isGroupAdmin(roomDirectory[currentRoom]);
+    ['messageInput','sendBtn','attachBtn','fileInput'].forEach(id=>{const node=$(id);if(node)node.disabled=restricted;});
+    const notice=$('composerPolicyNotice');
+    if(notice){notice.textContent=restricted?'Only group admins can send messages in this group.':'';notice.classList.toggle('hidden',!restricted);}
   }
   async function enterRoom(id,room){
     stopRoomListeners();currentRoom=id;messageSearchQuery='';if($('messageSearchInput'))$('messageSearchInput').value='';showChatWorkspace();rememberVisitedRoom(id);
@@ -1979,39 +2115,130 @@ body {
     $('membersBtn').classList.remove('hidden');
     $('clearRoomBtn').classList.toggle('hidden',room.ownerUid!==currentUser.uid);
     listenJoinRequestCount(id,room);
+    updateComposerPolicy();
     loadMessages(db.ref(paths.roomMessages+'/'+id));
     listenMembers(id,room);listenRoomPins(id,room);renderPinnedMessagesBar();renderRooms();
   }
   function listenMembers(id,room){
     const ref=db.ref(paths.members+'/'+id);membersRef=ref;
-    ref.on('value',snap=>{$('membersBtn').textContent='Members · '+snap.numChildren();},error=>{if(currentRoom===id){openGlobalChat();toast('You no longer have access to this group.');}});
+    ref.on('value',snap=>{
+      // The member list is the live source of truth for the open room.
+      // memberCount is adjusted once by each successful join/approve/remove action,
+      // avoiding a listener-versus-transaction double increment race.
+      const count=Math.max(1,snap.numChildren());
+      $('membersBtn').textContent='Members · '+count;
+    },error=>{if(currentRoom===id){openGlobalChat();toast('You no longer have access to this group.');}});
+  }
+  async function setGroupAdmin(roomId,targetUid,makeAdmin){
+    const room=roomDirectory[roomId];
+    if(!isGroupAdmin(room)||!targetUid||targetUid===room.ownerUid)return;
+    const targetIsAdmin=room.admins?.[targetUid]===true;
+    if(makeAdmin){
+      const memberSnap=await db.ref(paths.members+'/'+roomId+'/'+targetUid).once('value');
+      if(!memberSnap.exists())throw new Error('Only current group members can be promoted.');
+      await db.ref(paths.directory+'/'+roomId+'/admins/'+targetUid).set(true);
+    }else{
+      if(room.ownerUid!==currentUser.uid)throw new Error('Only the group owner can remove an admin role.');
+      if(!targetIsAdmin)return;
+      await db.ref(paths.directory+'/'+roomId+'/admins/'+targetUid).remove();
+    }
+    roomDirectory[roomId].admins={...(roomDirectory[roomId].admins||{})};
+    if(makeAdmin)roomDirectory[roomId].admins[targetUid]=true;else delete roomDirectory[roomId].admins[targetUid];
+    toast(makeAdmin?'Member promoted to group admin.':'Admin role removed.');
+    await showMembers();
+    renderVisitedRooms();
+  }
+  async function removeGroupMember(roomId,member){
+    const room=roomDirectory[roomId];
+    if(!isGroupAdmin(room)||!member?.uid||member.uid===room.ownerUid||member.uid===currentUser.uid)return;
+    const targetIsAdmin=room.admins?.[member.uid]===true;
+    if(targetIsAdmin&&room.ownerUid!==currentUser.uid){toast('Only the group owner can remove another admin.');return;}
+    if(!confirm('Remove '+(member.displayName||'this member')+' from the group?'))return;
+    const updates={};
+    updates[paths.members+'/'+roomId+'/'+member.uid]=null;
+    // If the owner removes an administrator as a member, revoke the admin mapping too.
+    if(targetIsAdmin&&room.ownerUid===currentUser.uid){
+      updates[paths.directory+'/'+roomId+'/admins/'+member.uid]=null;
+    }
+    await db.ref().update(updates);
+    if(targetIsAdmin&&roomDirectory[roomId]?.admins){delete roomDirectory[roomId].admins[member.uid];}
+    await Promise.allSettled([
+      db.ref(paths.joinProofs+'/'+roomId+'/'+member.uid).remove(),
+      db.ref(paths.joinAttempts+'/'+roomId+'/'+member.uid).remove()
+    ]);
+    try{await changeRoomMemberCount(roomId,-1);}
+    catch(error){toast('Member removed, but the displayed member count may need an admin refresh: '+friendlyError(error));}
+    await showMembers();
+    renderRooms();renderVisitedRooms();
+    toast('Member removed from the group.');
   }
   async function showMembers(){
     if(currentRoom==='global')return;
     const room=roomDirectory[currentRoom];if(!room)return;
-    const snap=await db.ref(paths.members+'/'+currentRoom).once('value');
+    const roomId=currentRoom;
+    const snap=await db.ref(paths.members+'/'+roomId).once('value');
     const members=snap.val()||{};
     const presenceSnap=await db.ref(paths.presence).once('value');
     const onlineUsers=presenceSnap.val()||{};
     const list=$('membersList');list.innerHTML='';
-    Object.values(members).forEach(member=>{
+    const canManage=isGroupAdmin(room);
+    if(canManage){
+      const tools=document.createElement('section');tools.className='group-admin-settings';
+      const heading=document.createElement('b');heading.textContent='Group admin settings';
+      const help=document.createElement('small');help.textContent='Changes apply to every member of this group.';
+      const row=document.createElement('label');row.className='switch-row';
+      const label=document.createElement('span');label.textContent='Only admins can send messages';
+      const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=room.settings?.adminOnlyMessages===true;
+      toggle.addEventListener('change',async()=>{
+        toggle.disabled=true;
+        try{
+          await db.ref(paths.directory+'/'+roomId+'/settings/adminOnlyMessages').set(toggle.checked);
+          roomDirectory[roomId].settings={...(roomDirectory[roomId].settings||{}),adminOnlyMessages:toggle.checked};
+          updateComposerPolicy();
+          toast(toggle.checked?'Only group admins can send messages now.':'All group members can send messages now.');
+        }catch(error){toggle.checked=room.settings?.adminOnlyMessages===true;toast('Could not update group settings: '+friendlyError(error));}
+        finally{toggle.disabled=false;}
+      });
+      row.append(label,toggle);tools.append(heading,help,row);list.append(tools);
+    }
+    const membersHeading=document.createElement('div');membersHeading.className='member-list-heading';
+    membersHeading.textContent='Members · '+Object.keys(members).length+' / '+(Number(room.memberCount)||Object.keys(members).length);
+    list.append(membersHeading);
+    Object.values(members).sort((a,b)=>{
+      const aRank=a.uid===room.ownerUid?0:room.admins?.[a.uid]?1:2;
+      const bRank=b.uid===room.ownerUid?0:room.admins?.[b.uid]?1:2;
+      return aRank-bRank;
+    }).forEach(member=>{
       const row=document.createElement('div');row.className='member-line';
       const label=document.createElement('span');
-      label.textContent=displayNameFor(member.uid,member.displayName||'Member')+(member.uid===room.ownerUid?' · Admin':'')+(onlineUsers[member.uid]?' · Online':' · Offline');
+      const role=member.uid===room.ownerUid?'Owner':room.admins?.[member.uid]===true?'Admin':'Member';
+      label.textContent=displayNameFor(member.uid,member.displayName||'Member')+' · '+role+(onlineUsers[member.uid]?' · Online':' · Offline');
       row.append(label);
-      if(room.ownerUid===currentUser.uid&&member.uid!==currentUser.uid){
-        const kick=document.createElement('button');kick.className='danger';kick.textContent='Remove member';
-        kick.addEventListener('click',async()=>{
-          if(!confirm('Remove '+(member.displayName||'this member')+' from the group?'))return;
-          try{await db.ref(paths.members+'/'+currentRoom+'/'+member.uid).remove();await db.ref(paths.joinProofs+'/'+currentRoom+'/'+member.uid).remove().catch(()=>{});await db.ref(paths.joinAttempts+'/'+currentRoom+'/'+member.uid).remove().catch(()=>{});toast('Member removed from the group.');await showMembers();}
-          catch(error){toast('Could not remove member: '+friendlyError(error));}
-        });
-        row.append(kick);
+      if(canManage&&member.uid!==room.ownerUid&&member.uid!==currentUser.uid){
+        const memberIsAdmin=room.admins?.[member.uid]===true;
+        if(!memberIsAdmin){
+          const promote=document.createElement('button');promote.type='button';promote.className='secondary';promote.textContent='Make admin';
+          promote.addEventListener('click',async()=>{promote.disabled=true;try{await setGroupAdmin(roomId,member.uid,true);}catch(error){toast('Could not promote member: '+friendlyError(error));promote.disabled=false;}});
+          row.append(promote);
+        }else if(room.ownerUid===currentUser.uid){
+          const demote=document.createElement('button');demote.type='button';demote.className='secondary';demote.textContent='Remove admin';
+          demote.addEventListener('click',async()=>{demote.disabled=true;try{await setGroupAdmin(roomId,member.uid,false);}catch(error){toast('Could not change admin role: '+friendlyError(error));demote.disabled=false;}});
+          row.append(demote);
+        }
+        if(!memberIsAdmin||room.ownerUid===currentUser.uid){
+          const kick=document.createElement('button');kick.type='button';kick.className='danger';kick.textContent='Remove member';
+          kick.addEventListener('click',async()=>{kick.disabled=true;try{await removeGroupMember(roomId,member);}catch(error){toast('Could not remove member: '+friendlyError(error));kick.disabled=false;}});
+          row.append(kick);
+        }
       }
       list.append(row);
     });
     const adminNote=document.createElement('p');adminNote.className='notice';
-    adminNote.textContent=room.ownerUid===currentUser.uid?'You are this group’s admin. You can remove individual members or delete the entire group.':'Only the group admin can remove members or delete this group.';
+    adminNote.textContent=room.ownerUid===currentUser.uid
+      ?'You are the group owner. You can promote admins, remove admins or members, manage settings and approve requests.'
+      :canManage
+        ?'You are a group admin. You can promote members, remove regular members, manage settings and review join requests. Only the owner can remove an admin role.'
+        :'Only group admins can change group settings or manage members.';
     list.append(adminNote);
     $('membersOverlay').classList.remove('hidden');
   }
@@ -2063,7 +2290,51 @@ body {
   $('settingsBtn').addEventListener('click',openSettings);$('closeSettingsBtn').addEventListener('click',closeSettings);$('closeSettingsBtn2').addEventListener('click',closeSettings);
   function openSettings(){$('settingsName').value=profile.displayName||currentUser.displayName||'';$('newEmail').value='';$('currentPassword').value='';$('newPassword').value='';$('emailCurrentPassword').value='';$('settingsMessage').textContent='';renderBlockedUsers();$('settingsOverlay').classList.remove('hidden');}
   function closeSettings(){$('settingsOverlay').classList.add('hidden');}
-  $('saveNameBtn').addEventListener('click',async()=>{const button=$('saveNameBtn');button.disabled=true;try{const name=safeName($('settingsName').value);if(name.length<2)throw new Error('Display name needs at least 2 characters.');const previousName=profile.displayName||currentUser.displayName||'Member';if(name===previousName){$('settingsMessage').textContent='Your display name is already up to date.';return;}await currentUser.updateProfile({displayName:name});const updates={};updates[paths.profiles+'/'+currentUser.uid+'/displayName']=name;updates[paths.publicProfiles+'/'+currentUser.uid+'/displayName']=name;updates[paths.publicProfiles+'/'+currentUser.uid+'/updatedAt']=firebase.database.ServerValue.TIMESTAMP;try{await db.ref().update(updates);}catch(error){await currentUser.updateProfile({displayName:previousName}).catch(()=>{});throw error;}profile.displayName=name;publicNames[currentUser.uid]={...(publicNames[currentUser.uid]||{}),displayName:name};$('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);$('mySpaceName').textContent=name;$('mySpaceAvatar').textContent=initials(name);setPresence();renderCurrentMessages();const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');if(memberSnap.exists())await memberRef.update({displayName:name});});await Promise.allSettled(syncTasks);$('settingsMessage').textContent='Display name changed. Your previous messages now show your updated name.';toast('Display name changed. Your previous messages will automatically show your updated name.');}catch(error){setError('settingsMessage',friendlyError(error));}finally{button.disabled=false;}});
+  $('saveNameBtn').addEventListener('click',async()=>{
+    const button=$('saveNameBtn');button.disabled=true;setError('settingsMessage','');
+    let reservedKey='';
+    try{
+      const name=safeName($('settingsName').value);
+      if(name.length<2)throw new Error('Display name must contain at least 2 characters.');
+      const previousName=profile.displayName||currentUser.displayName||'Member';
+      if(displayNameKey(name)===displayNameKey(previousName)){
+        $('settingsMessage').textContent='Your display name is already up to date.';return;
+      }
+      reservedKey=await reserveDisplayName(name,currentUser.uid);
+      await currentUser.updateProfile({displayName:name});
+      const oldKey=profile.displayNameKey||'';
+      const profileRef=db.ref(paths.profiles+'/'+currentUser.uid);
+      const publicProfileRef=db.ref(paths.publicProfiles+'/'+currentUser.uid);
+      try{
+        // Update the private profile first. The public profile rules then verify
+        // that its displayed name exactly matches this already-saved profile.
+        await profileRef.update({displayName:name,displayNameKey:reservedKey});
+        await publicProfileRef.update({displayName:name,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+      }catch(error){
+        await profileRef.update({displayName:previousName,displayNameKey:oldKey}).catch(()=>{});
+        await publicProfileRef.update({displayName:previousName,updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+        await currentUser.updateProfile({displayName:previousName}).catch(()=>{});
+        await releaseDisplayName(reservedKey,currentUser.uid).catch(()=>{});
+        reservedKey='';throw error;
+      }
+      profile.displayName=name;profile.displayNameKey=reservedKey;publicNames[currentUser.uid]={...(publicNames[currentUser.uid]||{}),displayName:name};
+      if(oldKey&&oldKey!==reservedKey)await releaseDisplayName(oldKey,currentUser.uid).catch(()=>{});
+      $('sidebarName').textContent=name;$('avatarInitial').textContent=initials(name);$('mySpaceName').textContent=name;$('mySpaceAvatar').textContent=initials(name);
+      setPresence();renderCurrentMessages();
+      const syncTasks=Object.entries(roomDirectory).map(async([roomId,room])=>{
+        if(room.ownerUid===currentUser.uid){await db.ref(paths.directory+'/'+roomId).update({ownerName:name});room.ownerName=name;}
+        const memberRef=db.ref(paths.members+'/'+roomId+'/'+currentUser.uid);const memberSnap=await memberRef.once('value');
+        if(memberSnap.exists())await memberRef.update({displayName:name});
+      });
+      await Promise.allSettled(syncTasks);
+      $('settingsMessage').textContent='Display name changed. Your previous messages now show your updated name.';
+      toast('Display name updated across your previous messages.');
+    }catch(error){
+      const message=error?.code==='ALFA/DISPLAY-NAME-TAKEN'?'This display name is already taken. Choose another name.':friendlyError(error);
+      setError('settingsMessage',message);toast(message);
+      if(reservedKey)await releaseDisplayName(reservedKey,currentUser.uid).catch(()=>{});
+    }finally{button.disabled=false;}
+  });
   $('themeSelect').addEventListener('change',async()=>{try{setTheme($('themeSelect').value);await saveSettingsPatch({theme:$('themeSelect').value});}catch(error){toast(friendlyError(error));}});
   $('presenceToggle').addEventListener('change',async()=>{try{await saveSettingsPatch({presenceVisible:$('presenceToggle').checked});profile.settings.presenceVisible=$('presenceToggle').checked;setPresence();toast('Presence setting saved.');}catch(error){toast(friendlyError(error));}});
   $('notificationsToggle').addEventListener('change',async()=>{try{if($('notificationsToggle').checked&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')$('notificationsToggle').checked=false;}await saveSettingsPatch({notifications:$('notificationsToggle').checked});toast('Notification preference saved.');}catch(error){toast(friendlyError(error));}});
