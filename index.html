@@ -552,6 +552,235 @@ body {
   #mobileBottomNav.mobile-bottom-nav { height: calc(60px + env(safe-area-inset-bottom)); min-height: calc(60px + env(safe-area-inset-bottom)); }
 }
 
+  
+/* ALFAChat compact mobile chrome: give the conversation more vertical room. */
+@media (max-width: 520px) {
+  #appShell.shell {
+    grid-template-rows: 46px minmax(0, 1fr) calc(52px + env(safe-area-inset-bottom));
+  }
+
+  #appShell > .sidebar {
+    height: 46px;
+    min-height: 46px;
+    padding: 4px 10px;
+    gap: 0;
+  }
+  #appShell > .sidebar .brand {
+    min-height: 38px;
+    height: 38px;
+    padding: 0;
+    gap: 9px;
+    border: 0;
+  }
+  #appShell > .sidebar .brand .logo {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 10px;
+    font-size: 17px;
+  }
+  #appShell > .sidebar .brand strong {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+  #appShell > .sidebar .brand small {
+    display: none;
+  }
+  #appShell > .sidebar .mobile-menu {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    margin-left: auto;
+    border-radius: 10px;
+  }
+
+  #appShell > .workspace > .topbar {
+    min-height: 39px;
+    padding: 5px 10px;
+    gap: 6px;
+  }
+  #appShell > .workspace > .topbar .room-heading h1 {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  #appShell > .workspace > .topbar .room-heading p {
+    display: none;
+  }
+  #appShell > .workspace > .topbar .status-pill {
+    display: none;
+  }
+  #appShell > .workspace > .topbar .top-actions {
+    gap: 5px;
+  }
+  #appShell > .workspace > .topbar .top-actions button {
+    min-height: 28px;
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  #appShell > .workspace > .message-search-bar {
+    min-height: 34px;
+    height: 34px;
+    padding: 3px 8px;
+    gap: 5px;
+  }
+  #appShell > .workspace > .message-search-bar input {
+    min-height: 28px;
+    height: 28px;
+    padding: 4px 9px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+  #appShell > .workspace > .message-search-bar span {
+    display: none;
+  }
+  #appShell > .workspace > .message-search-bar .message-search-clear {
+    min-height: 27px;
+    padding: 4px 7px;
+    font-size: 9px;
+  }
+
+  #appShell > .workspace > .pinned-messages-bar {
+    max-height: 64px;
+    padding: 5px 8px;
+  }
+  #appShell > .workspace > .messages {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    padding: 7px 8px;
+    gap: 7px;
+  }
+  #appShell > .workspace > .messages .message {
+    max-width: min(94%, 520px);
+    padding: 8px 9px;
+    border-radius: 12px;
+  }
+  #appShell > .workspace > .messages .message-actions {
+    gap: 4px;
+    margin-top: 5px;
+  }
+  #appShell > .workspace > .messages .message-action {
+    padding: 4px 7px;
+    font-size: 9px;
+  }
+  #appShell > .workspace > .messages .reaction-strip {
+    margin-top: 6px;
+    padding-top: 5px;
+    gap: 4px;
+  }
+  #appShell > .workspace > .messages .reaction-button {
+    min-height: 27px;
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+
+  #appShell > .workspace > .composer-wrap {
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  }
+  #appShell > .workspace > .composer-wrap .composer-tools {
+    min-height: 25px;
+    margin: 0 0 4px;
+    gap: 5px;
+  }
+  #appShell > .workspace > .composer-wrap .tool-btn {
+    min-height: 25px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 9px;
+  }
+  #appShell > .workspace > .composer-wrap .composer {
+    gap: 6px;
+    align-items: stretch;
+  }
+  #appShell > .workspace > .composer-wrap .composer textarea {
+    min-height: 37px;
+    max-height: 82px;
+    padding: 7px 10px;
+    border-radius: 11px;
+    font-size: 15px;
+  }
+  #appShell > .workspace > .composer-wrap .send {
+    min-width: 62px;
+    min-height: 37px;
+    padding: 7px 9px;
+    border-radius: 11px;
+    font-size: 11px;
+  }
+  /* This repeated hosting note is not needed on a narrow screen. */
+  #appShell > .workspace > .composer-wrap > .notice {
+    display: none;
+  }
+
+  #mobileBottomNav.mobile-bottom-nav {
+    height: calc(52px + env(safe-area-inset-bottom));
+    min-height: calc(52px + env(safe-area-inset-bottom));
+    padding: 3px 9px calc(3px + env(safe-area-inset-bottom));
+    gap: 7px;
+  }
+  #mobileBottomNav .mobile-tab {
+    min-height: 42px;
+    height: 42px;
+    padding: 5px 8px;
+    gap: 5px;
+    border-radius: 11px;
+    font-size: 10px;
+  }
+  #mobileBottomNav .mobile-tab-icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+}
+
+/* Slightly compact tablet chrome without squeezing tablet controls. */
+@media (min-width: 521px) and (max-width: 850px) {
+  #appShell.shell {
+    grid-template-rows: 54px minmax(0, 1fr) calc(60px + env(safe-area-inset-bottom));
+  }
+  #appShell > .sidebar {
+    min-height: 54px;
+    padding: 5px 12px;
+  }
+  #appShell > .sidebar .brand {
+    padding: 0;
+    min-height: 42px;
+  }
+  #appShell > .sidebar .brand .logo {
+    width: 36px;
+    height: 36px;
+  }
+  #appShell > .sidebar .brand small {
+    display: none;
+  }
+  #appShell > .workspace > .topbar {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  #appShell > .workspace > .topbar .room-heading p {
+    display: none;
+  }
+  #appShell > .workspace > .message-search-bar {
+    min-height: 38px;
+    padding: 4px 10px;
+  }
+  #appShell > .workspace > .messages {
+    min-height: 0;
+    height: 0;
+  }
+  #appShell > .workspace > .composer-wrap {
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  #appShell > .workspace > .composer-wrap > .notice {
+    display: none;
+  }
+  #mobileBottomNav.mobile-bottom-nav {
+    height: calc(60px + env(safe-area-inset-bottom));
+    min-height: calc(60px + env(safe-area-inset-bottom));
+    padding: 4px 10px calc(4px + env(safe-area-inset-bottom));
+  }
+}
+
   </style>
 </head>
 <body data-theme="dark">
