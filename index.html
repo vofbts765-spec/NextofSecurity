@@ -283,6 +283,275 @@
       .space-header{flex-wrap:wrap}
     }
 
+  
+/* ALFAChat viewport layout: keep app chrome fixed; scroll only the conversation stream. */
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+body {
+  overscroll-behavior: none;
+}
+#appShell.shell {
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+#appShell > .sidebar {
+  min-height: 0;
+  max-height: calc(100dvh - 44px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#appShell > .workspace {
+  height: calc(100dvh - 44px);
+  min-height: 0;
+  max-height: calc(100dvh - 44px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.workspace > .topbar,
+.workspace > .message-search-bar,
+.workspace > .pinned-messages-bar,
+.workspace > .composer-wrap {
+  flex: 0 0 auto;
+}
+.workspace > .messages {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.my-space-view.desktop-active {
+  height: calc(100dvh - 44px);
+  min-height: 0;
+  max-height: calc(100dvh - 44px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.workspace.desktop-tab-hidden {
+  display: none !important;
+}
+
+/* Consistent, low-profile scrollbars without changing message dimensions. */
+.workspace > .messages,
+#mySpaceView,
+#appShell > .sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148,168,194,.35) transparent;
+}
+.workspace > .messages::-webkit-scrollbar,
+#mySpaceView::-webkit-scrollbar,
+#appShell > .sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+.workspace > .messages::-webkit-scrollbar-thumb,
+#mySpaceView::-webkit-scrollbar-thumb,
+#appShell > .sidebar::-webkit-scrollbar-thumb {
+  background: rgba(148,168,194,.32);
+  border-radius: 99px;
+}
+
+/* Mobile: fixed brand header + one scrollable content panel + fixed bottom tabs. */
+@media (max-width: 850px) {
+  html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #appShell.shell {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) calc(68px + env(safe-area-inset-bottom));
+  }
+  #appShell > .sidebar {
+    grid-row: 1;
+    grid-column: 1;
+    width: 100%;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    position: relative;
+    z-index: 12;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #appShell > .workspace {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace.mobile-tab-hidden {
+    display: none !important;
+  }
+  .workspace > .topbar {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 58px;
+    padding: 10px 13px;
+    z-index: 2;
+  }
+  .workspace > .message-search-bar {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 7px 10px;
+  }
+  .workspace > .pinned-messages-bar {
+    position: relative;
+    flex: 0 0 auto;
+    max-height: 112px;
+    overflow: hidden;
+  }
+  .workspace > .messages {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 12px 11px;
+    gap: 10px;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  .workspace > .composer-wrap {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    padding: 8px 10px calc(9px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  .workspace > .composer-wrap .composer-tools {
+    margin-bottom: 6px;
+  }
+  .workspace > .composer-wrap .composer {
+    align-items: flex-end;
+  }
+  .workspace > .composer-wrap .composer textarea {
+    min-height: 44px;
+    max-height: 112px;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .workspace > .composer-wrap .send {
+    min-width: 72px;
+    min-height: 44px;
+  }
+  #mySpaceView:not([hidden]) {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: 16px 13px 20px;
+  }
+  #mobileBottomNav.mobile-bottom-nav {
+    grid-row: 3;
+    grid-column: 1;
+    position: relative;
+    width: 100%;
+    height: calc(68px + env(safe-area-inset-bottom));
+    min-height: calc(68px + env(safe-area-inset-bottom));
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    z-index: 15;
+  }
+  .mobile-tab {
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    border-radius: 13px;
+    font-size: 11px;
+  }
+  .sidebar.mobile-open {
+    position: fixed !important;
+    inset: 0 0 auto 0;
+    max-height: 88dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    z-index: 30 !important;
+    border-radius: 0 0 18px 18px !important;
+    box-shadow: 0 24px 70px rgba(0,0,0,.48) !important;
+  }
+}
+@media (max-width: 520px) {
+  .workspace > .topbar {
+    padding: 9px 11px;
+    min-height: 54px;
+  }
+  .workspace > .message-search-bar {
+    gap: 6px;
+    min-height: 45px;
+  }
+  .workspace > .messages {
+    padding: 10px 9px;
+    gap: 9px;
+  }
+  .message {
+    max-width: min(92%, 520px);
+    padding: 10px 11px;
+  }
+  .message-text {
+    font-size: 14px;
+    line-height: 1.48;
+  }
+  .workspace > .composer-wrap {
+    padding: 7px 9px calc(8px + env(safe-area-inset-bottom));
+  }
+  .workspace > .composer-wrap .notice {
+    line-height: 1.35;
+  }
+}
+@media (max-height: 620px) and (max-width: 850px) {
+  .workspace > .topbar { min-height: 48px; }
+  .workspace > .message-search-bar { min-height: 40px; }
+  .workspace > .composer-wrap { padding-top: 6px; padding-bottom: 6px; }
+  .workspace > .composer-wrap .composer textarea { min-height: 38px; }
+  #mobileBottomNav.mobile-bottom-nav { height: calc(60px + env(safe-area-inset-bottom)); min-height: calc(60px + env(safe-area-inset-bottom)); }
+}
+
   </style>
 </head>
 <body data-theme="dark">
@@ -416,7 +685,7 @@
   <!-- Verification pending -->
   <div class="overlay hidden" id="verifyOverlay">
     <section class="dialog">
-      <div class="pending-icon">✉</div><h2>Verify your email</h2><p class="dialog-sub">ALFAchat has created your account. Open the verification email sent to <b id="verifyEmailText"></b>, complete verification on Firebase's page, then return here and check again.</p>
+      <div class="pending-icon">✉</div><h2>Verify your email</h2><p class="dialog-sub">ALFAChat has created your account. Open the verification email sent to <b id="verifyEmailText"></b>, complete the official verification step, then return here and check again.</p>
       <button class="primary full" id="checkVerifiedBtn">I've verified — check again</button>
       <button class="secondary full" style="margin-top:8px" id="resendVerifyBtn">Resend verification email</button>
       <button class="link-btn" id="signOutPendingBtn">Sign out</button>
@@ -436,7 +705,7 @@
         <div class="setting-card"><h3>Change email</h3><p>A recent sign-in is required. A verification email will be sent to the new address.</p><div class="field"><label for="newEmail">New email address</label><input id="newEmail" type="email" autocomplete="email"></div><div class="field"><label for="emailCurrentPassword">Current password</label><div class="password-wrap"><input id="emailCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="eye-btn" data-eye="emailCurrentPassword">Show</button></div></div><button class="secondary full" id="changeEmailBtn">Update email</button></div>
         <div class="setting-card"><h3>Blocked accounts</h3><p>Members you block will be hidden from your chat view. You can unblock them here at any time.</p><div id="blockedUsersList" class="blocked-users-list"><p class="notice">Loading blocked accounts…</p></div></div>
       </div>
-      <div class="setting-card" style="margin-top:12px"><h3>Two-step verification</h3><p>Optional TOTP/SMS multi-factor authentication is deliberately not enabled in this Spark-first build. Firebase MFA requires an Identity Platform upgrade and a separate setup. No inactive security switch is shown.</p><span class="notice">Status: Not enabled</span></div>
+      <div class="setting-card" style="margin-top:12px"><h3>Two-step verification</h3><p>Optional two-step sign-in is not enabled in this version. We are keeping account access stable until a complete, supported second-factor flow is ready. No inactive security switch is shown.</p><span class="notice">Status: Not enabled</span></div>
       <div class="row" style="margin-top:14px"><button class="secondary" id="resetEmailBtn">Send password reset email</button><button class="danger" id="closeSettingsBtn2">Close</button></div>
       <div class="error-text" id="settingsMessage" role="status"></div>
     </section>
@@ -499,7 +768,7 @@
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
   <script>
   'use strict';
-  // ALFAChat uses Firebase's built-in verification email handler. Do not add a continue URL here.
+  // ALFAChat uses ALFAChat's built-in verification email handler. Do not add a continue URL here.
   const firebaseConfig = {
     apiKey: "AIzaSyBXOZk13xCNEUqwSz6hsBiDrbep9KiGzRg",
     authDomain: "alfachat-a04bb.firebaseapp.com",
@@ -537,8 +806,9 @@
   function roomKey(value){ return String(value||'').toLowerCase().trim().replace(/[^a-z0-9_-]/g,'-').replace(/-+/g,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,40); }
   function initials(name){ return (String(name||'A').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('')||'A').toUpperCase(); }
   function friendlyError(error){
-    const map={ 'auth/email-already-in-use':'This email already has an account. Sign in instead.', 'auth/invalid-email':'Enter a valid email address.', 'auth/weak-password':'Use a password with at least 8 characters.', 'auth/user-not-found':'No account was found for this email.', 'auth/wrong-password':'The password is incorrect.', 'auth/invalid-credential':'Email or password is incorrect.', 'auth/too-many-requests':'ALFAchat has temporarily limited requests. Pause; repeated attempts will not help.', 'auth/unauthorized-continue-uri':'A Firebase email action domain is not configured. This build uses the default handler; check Authorized domains and Email templates.', 'auth/requires-recent-login':'Sign out and sign in again, then retry this change.', 'auth/network-request-failed':'Network error. Check your connection and try again.', 'auth/operation-not-allowed':'Email/Password sign-in is not enabled in Firebase Authentication.', 'auth/unauthorized-domain':'Add this website hostname under Firebase Authentication → Settings → Authorized domains.', 'auth/invalid-api-key':'The Firebase Web App configuration does not match this project.'};
-    return map[error?.code] || error?.message || 'Something went wrong. Please try again.';
+    const map={ 'auth/email-already-in-use':'This email already has an account. Sign in instead.', 'auth/invalid-email':'Enter a valid email address.', 'auth/weak-password':'Use a password with at least 8 characters.', 'auth/user-not-found':'No account was found for this email.', 'auth/wrong-password':'The password is incorrect.', 'auth/invalid-credential':'Email or password is incorrect.', 'auth/too-many-requests':'ALFAchat has temporarily limited requests. Pause; repeated attempts will not help.', 'auth/unauthorized-continue-uri':'A ALFAChat email action domain is not configured. This build uses the default handler; check Authorized domains and Email templates.', 'auth/requires-recent-login':'Sign out and sign in again, then retry this change.', 'auth/network-request-failed':'Network error. Check your connection and try again.', 'auth/operation-not-allowed':'Email/Password sign-in is not enabled in ALFAChat Authentication.', 'auth/unauthorized-domain':'Add this website hostname under ALFAChat Authentication → Settings → Authorized domains.', 'auth/invalid-api-key':'The ALFAChat Web App configuration does not match this project.'};
+    const fallback=String(error?.message||'Something went wrong. Please try again.');
+    return map[error?.code] || fallback.replace(/firebase/gi,'ALFAChat');
   }
   function showAuth(mode='login'){
     activeAuthMode=mode; $('authOverlay').classList.remove('hidden'); $('verifyOverlay').classList.add('hidden'); $('appShell').hidden=true;
@@ -553,7 +823,7 @@
   }
   async function refreshVerification(){
     const user=auth.currentUser; if(!user){showAuth('login');return false;}
-    try{await user.reload();await user.getIdToken(true);if(user.emailVerified){await bootUser(user);return true;}showPending(user,'Firebase still reports this account as unverified. Complete the newest Firebase verification link, then check again.');return false;}
+    try{await user.reload();await user.getIdToken(true);if(user.emailVerified){await bootUser(user);return true;}showPending(user,'ALFAChat still reports this account as unverified. Complete the newest ALFAChat verification link, then check again.');return false;}
     catch(error){setError('verifyMessage','Could not refresh the account or load its profile: '+friendlyError(error));return false;}
   }
   async function sendVerification(user){
@@ -590,10 +860,10 @@
         const newProfile={email,displayName,createdAt:Date.now(),settings:{theme:'dark',presenceVisible:true,notifications:false}};
         await db.ref(paths.profiles+'/'+user.uid).set(newProfile);
         try{ await sendVerification(user); showPending(user,'Verification email sent. Check your inbox and spam folder.'); }
-        catch(error){ showPending(user,'Your account was created, but Firebase did not send the email: '+friendlyError(error)); }
+        catch(error){ showPending(user,'Your account was created, but ALFAChat did not send the email: '+friendlyError(error)); }
       }else{
         const credential=await auth.signInWithEmailAndPassword(email,password); const user=credential.user; await user.reload();
-        if(!user.emailVerified){ showPending(user,'Your account is signed in but still unverified. Open the Firebase verification email first.'); }
+        if(!user.emailVerified){ showPending(user,'Your account is signed in but still unverified. Open the ALFAChat verification email first.'); }
         else{ await user.getIdToken(true); await bootUser(user); }
       }
     }catch(error){setError('authError',friendlyError(error));}
