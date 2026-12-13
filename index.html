@@ -207,12 +207,12 @@
       <div class="section-label">Workspace</div>
       <nav class="nav-list"><button class="nav-item active" id="worldNav">🌐 <span>World chat</span></button><button class="nav-item" id="roomsNav">▣ <span>Room directory</span></button><button class="nav-item" id="mySpaceNav">▤ <span>My Space</span></button></nav>
       <div class="section-label">Groups</div><div class="room-search"><input id="roomSearchInput" type="search" maxlength="80" placeholder="Search groups or keywords…" aria-label="Search groups"><small>Search by group name or keywords</small></div><div class="room-list" id="roomList"><div class="notice">No rooms loaded.</div></div>
-      <div class="side-footer">ALFAChat uses Firebase Authentication and private Realtime Database rules. Never share your sign-in or verification links.</div>
+      <div class="side-footer">ALFAChat is a private Realtime Project. Never share your sign-in or verification links.</div>
     </aside>
     <main class="workspace" id="workspace">
       <header class="topbar"><div class="room-heading"><h1 id="currentTitle">World chat</h1><p id="currentSubtitle">Messages visible to verified ALFAChat members</p></div><div class="top-actions"><span class="status-pill">● Secure session</span><button class="secondary hidden" id="membersBtn">Members</button><button class="danger hidden" id="clearRoomBtn" title="Delete this group permanently">Delete group</button></div></header>
       <section class="messages" id="messages"><div class="empty-state"><div class="empty-icon">✦</div><b>Welcome to ALFAChat</b><p>Your verified account is ready. Start a conversation or open a room.</p></div></section>
-      <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this Spark project.</div></div>
+      <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this project.</div></div>
     </main>
 
     <!-- Mobile second section: visited rooms, developer information and account settings -->
@@ -320,19 +320,19 @@
       </form>
       <div class="row"><button class="link-btn" id="forgotBtn" type="button">Forgot password?</button><button class="link-btn" id="themeAuthBtn" type="button">Switch theme</button></div>
       <div class="error-text" id="authError" role="status"></div>
-      <p class="notice">Your password is handled by Firebase Authentication. ALFAChat never stores it in the database or browser storage.</p>
+      <p class="notice">Your password is handled by ALFA Chat Authentication. ALFAChat never stores it in the database or browser storage.</p>
     </section>
   </div>
 
   <!-- Verification pending -->
   <div class="overlay hidden" id="verifyOverlay">
     <section class="dialog">
-      <div class="pending-icon">✉</div><h2>Verify your email</h2><p class="dialog-sub">Firebase has created your account. Open the verification email sent to <b id="verifyEmailText"></b>, complete verification on Firebase's page, then return here and check again.</p>
+      <div class="pending-icon">✉</div><h2>Verify your email</h2><p class="dialog-sub">ALFAchat has created your account. Open the verification email sent to <b id="verifyEmailText"></b>, complete verification on Firebase's page, then return here and check again.</p>
       <button class="primary full" id="checkVerifiedBtn">I've verified — check again</button>
       <button class="secondary full" style="margin-top:8px" id="resendVerifyBtn">Resend verification email</button>
       <button class="link-btn" id="signOutPendingBtn">Sign out</button>
       <div class="error-text" id="verifyMessage" role="status"></div>
-      <p class="notice">ALFAChat uses Firebase's default email action handler. No custom verification page or continue URL is configured.</p>
+      <p class="notice">ALFAChat uses default email action handler. No custom verification page or continue URL is configured.</p>
     </section>
   </div>
 
@@ -428,7 +428,7 @@
   function roomKey(value){ return String(value||'').toLowerCase().trim().replace(/[^a-z0-9_-]/g,'-').replace(/-+/g,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,40); }
   function initials(name){ return (String(name||'A').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('')||'A').toUpperCase(); }
   function friendlyError(error){
-    const map={ 'auth/email-already-in-use':'This email already has an account. Sign in instead.', 'auth/invalid-email':'Enter a valid email address.', 'auth/weak-password':'Use a password with at least 8 characters.', 'auth/user-not-found':'No account was found for this email.', 'auth/wrong-password':'The password is incorrect.', 'auth/invalid-credential':'Email or password is incorrect.', 'auth/too-many-requests':'Firebase has temporarily limited requests. Pause; repeated attempts will not help.', 'auth/unauthorized-continue-uri':'A Firebase email action domain is not configured. This build uses the default handler; check Authorized domains and Email templates.', 'auth/requires-recent-login':'Sign out and sign in again, then retry this change.', 'auth/network-request-failed':'Network error. Check your connection and try again.', 'auth/operation-not-allowed':'Email/Password sign-in is not enabled in Firebase Authentication.', 'auth/unauthorized-domain':'Add this website hostname under Firebase Authentication → Settings → Authorized domains.', 'auth/invalid-api-key':'The Firebase Web App configuration does not match this project.'};
+    const map={ 'auth/email-already-in-use':'This email already has an account. Sign in instead.', 'auth/invalid-email':'Enter a valid email address.', 'auth/weak-password':'Use a password with at least 8 characters.', 'auth/user-not-found':'No account was found for this email.', 'auth/wrong-password':'The password is incorrect.', 'auth/invalid-credential':'Email or password is incorrect.', 'auth/too-many-requests':'ALFAchat has temporarily limited requests. Pause; repeated attempts will not help.', 'auth/unauthorized-continue-uri':'A Firebase email action domain is not configured. This build uses the default handler; check Authorized domains and Email templates.', 'auth/requires-recent-login':'Sign out and sign in again, then retry this change.', 'auth/network-request-failed':'Network error. Check your connection and try again.', 'auth/operation-not-allowed':'Email/Password sign-in is not enabled in Firebase Authentication.', 'auth/unauthorized-domain':'Add this website hostname under Firebase Authentication → Settings → Authorized domains.', 'auth/invalid-api-key':'The Firebase Web App configuration does not match this project.'};
     return map[error?.code] || error?.message || 'Something went wrong. Please try again.';
   }
   function showAuth(mode='login'){
