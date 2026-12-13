@@ -33,7 +33,7 @@
     <p class="notice">This page does not create administrator accounts. The Owner must grant Moderator access from inside the authenticated CMS.</p>
   </div>
 </section>
-<section id="deniedView" class="auth-wrap hidden"><div class="auth-card"><div class="brand"><div class="logo">A.</div><div><strong>ALFA<span>Chat</span></strong><small>ACCESS CONTROL</small></div></div><h1>Admin access not granted</h1><p class="muted">Your signed-in Firebase account is not the configured Owner and does not have an active Moderator role. The URL alone cannot grant access.</p><div class="auth-error" id="deniedMessage"></div><button class="btn secondary" id="deniedSignOut">Sign out</button></div></section>
+<section id="deniedView" class="auth-wrap hidden"><div class="auth-card"><div class="brand"><div class="logo">A.</div><div><strong>ALFA<span>Chat</span></strong><small>ACCESS CONTROL</small></div></div><h1>Admin access not granted</h1><p class="muted">This signed-in account is not the configured Owner and does not have an active Moderator role. Knowing the portal address does not grant access.</p><div class="auth-error" id="deniedMessage"></div><button class="btn secondary" id="deniedSignOut">Sign out</button></div></section>
 <section class="app hidden" id="adminApp">
   <aside class="side">
     <div class="brand"><div class="logo">A.</div><div><strong>ALFA<span>Chat</span></strong><small>CONTROL CENTER</small></div></div>
@@ -61,7 +61,7 @@
           <div class="stat"><small>Pending reports</small><strong id="statReports">—</strong><div class="hint">Awaiting a decision</div></div>
           <div class="stat"><small>Suspended accounts</small><strong id="statSuspended">—</strong><div class="hint">Platform access restricted</div></div>
         </div>
-        <div class="panel"><h3>Owner security</h3><p class="notice">Owner access is permanently bound to the configured Firebase UID. Moderator roles can only be changed by that Owner. Moderators cannot promote themselves, change the Owner, or grant other moderators.</p><p class="notice" id="dashNote"></p></div>
+        <div class="panel"><h3>Owner security</h3><p class="notice">Owner access is permanently bound to the configured account ID. Only the Owner can change Moderator roles. Moderators cannot promote themselves, change the Owner, or grant other moderators.</p><p class="notice" id="dashNote"></p></div>
       </section>
 
       <section class="view" id="view-reports">
@@ -71,7 +71,7 @@
       </section>
 
       <section class="view" id="view-users">
-        <div class="section-title"><div><h2>User management</h2><p>Search profiles and suspend or restore ALFAChat platform access. This does not delete the Firebase Auth identity.</p></div></div>
+        <div class="section-title"><div><h2>User management</h2><p>Search profiles and suspend or restore ALFAChat platform access. This does not delete the underlying sign-in account.</p></div></div>
         <div class="toolbar"><input id="userSearch" type="search" placeholder="Search display name, email or UID…"></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Email</th><th>UID</th><th>Status</th><th>Action</th></tr></thead><tbody id="usersTable"><tr><td colspan="5" class="meta">Loading users…</td></tr></tbody></table></div>
       </section>
@@ -87,7 +87,7 @@
         <div class="grid-two">
           <div class="panel" style="margin:0">
             <h3 id="moderatorFormTitle">Grant Moderator access</h3>
-            <div class="field"><label for="modUid">Firebase User UID</label><input id="modUid" maxlength="128" placeholder="Paste the existing user's UID"></div>
+            <div class="field"><label for="modUid">Account UID</label><input id="modUid" maxlength="128" placeholder="Paste the existing user's UID"></div>
             <div class="field"><label for="modName">Display name</label><input id="modName" maxlength="32" placeholder="Moderator name"></div>
             <div class="check-grid">
               <label class="check"><input id="permReports" type="checkbox" checked><span>Manage Reports</span></label>
@@ -144,7 +144,7 @@ const P='v1/';
 const permissions=['reports','users','groups','announcements'];
 let currentUser=null,actorName='Admin',isOwner=false,roleRecord=null,editingModeratorUid=null,access={},dataCache={profiles:{},publicProfiles:{},statuses:{},reports:{},groups:{},moderators:{},announcements:{},audit:{}};
 const toast=(m)=>{const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),3300)};
-const errText=e=>{const map={'auth/too-many-requests':'Firebase has temporarily limited sign-in attempts. Pause before retrying.','auth/unauthorized-domain':'Add this admin website hostname in Firebase Authentication → Settings → Authorized domains.','auth/invalid-credential':'Email or password is incorrect.','auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication.'};return map[e?.code]||e?.message||'An unexpected error occurred.'};
+const errText=e=>{const map={'auth/too-many-requests':'ALFAChat sign-in has temporarily paused repeated attempts. Wait before trying again.','auth/unauthorized-domain':'This website address is not approved for account sign-in. Ask the Owner to check the approved sign-in domain settings.','auth/invalid-credential':'Email or password is incorrect.','auth/operation-not-allowed':'Email and password sign-in is not enabled for this ALFAChat project.'};const fallback=String(e?.message||'An unexpected error occurred.');return map[e?.code]||fallback.replace(/firebase/gi,'ALFAChat')};
 const isAllowed=(permission)=>isOwner||access[permission]===true;
 function showOnly(view){$('authView').classList.toggle('hidden',view!=='auth');$('deniedView').classList.toggle('hidden',view!=='denied');$('adminApp').classList.toggle('hidden',view!=='app');}
 function cleanText(v,max=300){return String(v??'').trim().slice(0,max)}
@@ -161,7 +161,7 @@ async function authorizeUser(user){
   if(isOwner){access={reports:true,users:true,groups:true,announcements:true};$('identityRole').textContent='Owner · Full CMS access';}
   else{
     const snap=await db.ref(P+'adminRoles/'+user.uid).once('value');roleRecord=snap.val();
-    if(!roleRecord||roleRecord.active!==true||roleRecord.role!=='moderator'){denied('This Firebase UID is not the configured Owner and has no active Moderator grant.');return;}
+    if(!roleRecord||roleRecord.active!==true||roleRecord.role!=='moderator'){denied('This account is not the configured Owner and has no active Moderator grant.');return;}
     access=roleRecord.permissions||{};$('identityRole').textContent='Moderator · Scoped access';actorName=cleanText(roleRecord.displayName||actorName,32);
     if(!permissions.some(p=>access[p]===true)){denied('Your Moderator role is active but has no CMS permissions. Ask the Owner to assign a scope.');return;}
   }
@@ -287,7 +287,7 @@ function resetModeratorForm(){editingModeratorUid=null;$('modUid').disabled=fals
 function editModerator(uid,m){if(!isOwner)return;editingModeratorUid=uid;$('modUid').value=uid;$('modUid').disabled=true;$('modName').value=m.displayName||'';$('permReports').checked=m.permissions?.reports===true;$('permUsers').checked=m.permissions?.users===true;$('permGroups').checked=m.permissions?.groups===true;$('permAnnouncements').checked=m.permissions?.announcements===true;$('moderatorFormTitle').textContent='Edit Moderator access';$('grantModBtn').textContent='Save Moderator changes';$('cancelModEdit').classList.remove('hidden');$('modName').focus();}
 $('cancelModEdit').onclick=resetModeratorForm;
 function renderModerators(){const el=$('moderatorsList');el.innerHTML='';const entries=Object.entries(dataCache.moderators||{});if(!entries.length){el.innerHTML='<div class="empty">No moderators have been granted access.</div>';return;}entries.forEach(([uid,m])=>{const card=document.createElement('article');card.className='item';const head=document.createElement('div');head.className='item-head';const name=document.createElement('strong');name.textContent=m.displayName||'Moderator';const pill=document.createElement('span');pill.className='pill '+(m.active?'active':'suspended');pill.textContent=m.active?'Active':'Revoked';head.append(name,pill);const id=document.createElement('div');id.className='uid';id.textContent=uid;const scope=document.createElement('div');scope.className='meta';scope.textContent='Permissions: '+permissions.filter(p=>m.permissions?.[p]===true).join(', ');const actions=document.createElement('div');actions.className='item-actions';const edit=document.createElement('button');edit.className='btn secondary';edit.textContent='Edit scopes';edit.onclick=()=>editModerator(uid,m);const toggle=document.createElement('button');toggle.className='btn secondary';toggle.textContent=m.active?'Revoke access':'Restore access';toggle.onclick=()=>toggleModerator(uid,m,!m.active);const remove=document.createElement('button');remove.className='btn danger';remove.textContent='Remove role';remove.onclick=()=>toggleModerator(uid,m,false,true);actions.append(edit,toggle,remove);card.append(head,id,scope,actions);el.append(card);});}
-$('grantModBtn').onclick=async()=>{if(!isOwner)return;const uid=$('modUid').value.trim(),name=cleanText($('modName').value,32),editing=!!editingModeratorUid;if(!/^[A-Za-z0-9:_-]{10,128}$/.test(uid)||uid===OWNER_UID|| (editing&&uid!==editingModeratorUid)){toast('Enter a valid existing Firebase UID other than the Owner UID.');return;}if(name.length<2){toast('Enter the moderator display name.');return;}const perms={reports:$('permReports').checked,users:$('permUsers').checked,groups:$('permGroups').checked,announcements:$('permAnnouncements').checked};if(!permissions.some(p=>perms[p])){toast('Select at least one permission.');return;}const button=$('grantModBtn');button.disabled=true;try{const existing=dataCache.moderators[uid]||{};const rec={uid,displayName:name,role:'moderator',active:editing?existing.active===true:true,permissions:perms,grantedBy:OWNER_UID,grantedAt:editing?existing.grantedAt:firebase.database.ServerValue.TIMESTAMP};await db.ref(P+'adminRoles/'+uid).set(rec);await audit(editing?'Updated moderator permissions':'Granted moderator access',uid);resetModeratorForm();await loadModerators();toast(editing?'Moderator permissions updated.':'Moderator access granted.');}catch(e){toast('Could not save moderator access: '+errText(e));}finally{button.disabled=false;}};
+$('grantModBtn').onclick=async()=>{if(!isOwner)return;const uid=$('modUid').value.trim(),name=cleanText($('modName').value,32),editing=!!editingModeratorUid;if(!/^[A-Za-z0-9:_-]{10,128}$/.test(uid)||uid===OWNER_UID|| (editing&&uid!==editingModeratorUid)){toast('Enter a valid existing ALFAChat UID other than the Owner UID.');return;}if(name.length<2){toast('Enter the moderator display name.');return;}const perms={reports:$('permReports').checked,users:$('permUsers').checked,groups:$('permGroups').checked,announcements:$('permAnnouncements').checked};if(!permissions.some(p=>perms[p])){toast('Select at least one permission.');return;}const button=$('grantModBtn');button.disabled=true;try{const existing=dataCache.moderators[uid]||{};const rec={uid,displayName:name,role:'moderator',active:editing?existing.active===true:true,permissions:perms,grantedBy:OWNER_UID,grantedAt:editing?existing.grantedAt:firebase.database.ServerValue.TIMESTAMP};await db.ref(P+'adminRoles/'+uid).set(rec);await audit(editing?'Updated moderator permissions':'Granted moderator access',uid);resetModeratorForm();await loadModerators();toast(editing?'Moderator permissions updated.':'Moderator access granted.');}catch(e){toast('Could not save moderator access: '+errText(e));}finally{button.disabled=false;}};
 async function toggleModerator(uid,m,active,remove=false){if(!isOwner)return;if(!confirm((remove?'Remove moderator role for ':'')+m.displayName+'?'))return;try{if(remove)await db.ref(P+'adminRoles/'+uid).remove();else await db.ref(P+'adminRoles/'+uid+'/active').set(active);await audit((remove?'Removed moderator role':'Changed moderator access'),uid);await loadModerators();if(editingModeratorUid===uid)resetModeratorForm();toast('Moderator access updated.');}catch(e){toast('Moderator update failed: '+errText(e));}}
 
 async function loadAnnouncements(){if(!isAllowed('announcements'))return;const snap=await db.ref(P+'announcements').once('value');dataCache.announcements=snap.val()||{};renderAnnouncements();}
