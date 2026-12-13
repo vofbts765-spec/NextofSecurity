@@ -1,4 +1,4 @@
-
+]
 <!doctype html>
 <html lang="en">
 <head>
@@ -1325,7 +1325,13 @@ body {
       profile=snapshot.val();
       profile.settings={theme:'dark',presenceVisible:true,notifications:false,...(profile.settings||{})};
     }
-    profile=await ensureUniqueProfileName(user,profile,profileRef);
+      // A verify-before-update email change is applied by Firebase only after the new
+      // address is confirmed. Sync that verified Auth email into the existing profile.
+      if(user.emailVerified && user.email && profile.email !== user.email){
+        await profileRef.child('email').set(user.email);
+        profile.email=user.email;
+      }
+      profile=await ensureUniqueProfileName(user,profile,profileRef);
     if(snapshot.exists()&&!snapshot.child('settings').exists())await profileRef.child('settings').set(profile.settings);
     const publicProfileRef=db.ref(paths.publicProfiles+'/'+user.uid);
     const publicProfileSnap=await publicProfileRef.once('value');
@@ -2340,7 +2346,26 @@ body {
   $('notificationsToggle').addEventListener('change',async()=>{try{if($('notificationsToggle').checked&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')$('notificationsToggle').checked=false;}await saveSettingsPatch({notifications:$('notificationsToggle').checked});toast('Notification preference saved.');}catch(error){toast(friendlyError(error));}});
   async function reauthenticate(password){if(!password)throw new Error('Enter your current password.');const credential=firebase.auth.EmailAuthProvider.credential(currentUser.email,password);await currentUser.reauthenticateWithCredential(credential);}
   $('changePasswordBtn').addEventListener('click',async()=>{try{const oldPass=$('currentPassword').value,newPass=$('newPassword').value;if(newPass.length<8)throw new Error('New password must be at least 8 characters.');await reauthenticate(oldPass);await currentUser.updatePassword(newPass);$('currentPassword').value='';$('newPassword').value='';$('settingsMessage').textContent='Password updated successfully.';}catch(error){setError('settingsMessage',friendlyError(error));}});
-  $('changeEmailBtn').addEventListener('click',async()=>{try{const email=$('newEmail').value.trim().toLowerCase();if(!email)throw new Error('Enter a new email address.');await reauthenticate($('emailCurrentPassword').value);await currentUser.updateEmail(email);await db.ref(paths.profiles+'/'+currentUser.uid).update({email});await currentUser.sendEmailVerification();profile.email=email;closeSettings();showPending(currentUser,'Email address updated. Verify the new address using the email sent to '+email+'.');}catch(error){setError('settingsMessage',friendlyError(error));}});
+  $('changeEmailBtn').addEventListener('click',async()=>{
+    const button=$('changeEmailBtn');
+    button.disabled=true;
+    try{
+      const email=$('newEmail').value.trim().toLowerCase();
+      if(!email)throw new Error('Enter a new email address.');
+      if(email===String(currentUser.email||'').toLowerCase())throw new Error('This is already your current email address.');
+      await reauthenticate($('emailCurrentPassword').value);
+      // Do not change Auth or Realtime Database email until the new address is verified.
+      // updateEmail() is deprecated and can fail when Email Enumeration Protection is enabled.
+      await currentUser.verifyBeforeUpdateEmail(email);
+      $('newEmail').value='';
+      $('emailCurrentPassword').value='';
+      setError('settingsMessage','Verification email sent to '+email+'. Your current email remains active until you confirm the link. After confirming, return to ALFAChat and refresh the page; your profile email will sync automatically.');
+    }catch(error){
+      setError('settingsMessage',friendlyError(error));
+    }finally{
+      button.disabled=false;
+    }
+  });
   $('resetEmailBtn').addEventListener('click',async()=>{try{await auth.sendPasswordResetEmail(currentUser.email);$('settingsMessage').textContent='Password reset email sent.';}catch(error){setError('settingsMessage',friendlyError(error));}});
   $('logoutBtn').addEventListener('click',async()=>{if(confirm('Sign out of ALFAChat?')){if(currentUser)await db.ref(paths.presence+'/'+currentUser.uid).remove().catch(()=>{});cleanupListeners();await auth.signOut();}});
   window.addEventListener('beforeunload',()=>{if(currentUser)db.ref(paths.presence+'/'+currentUser.uid).remove();});
