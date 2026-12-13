@@ -66,7 +66,7 @@
 
       <section class="view" id="view-reports">
         <div class="section-title"><div><h2>Report review</h2><p>Review user-submitted reports and publish the decision back to the reporter’s Report Overview.</p></div><span class="pill pending" id="reportSummary">Loading</span></div>
-        <div class="toolbar"><input id="reportSearch" type="search" placeholder="Search reporter, target, room or reason…"><select id="reportFilter"><option value="all">All reports</option><option value="pending">Pending</option><option value="completed">Completed</option></select></div>
+        <div class="toolbar"><input id="reportSearch" type="search" placeholder="Search reporter, target, room or reason…"><select id="reportFilter"><option value="all">All reports</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="user_problems">User problems</option></select></div>
         <div class="list" id="reportsList"><div class="empty">Loading reports…</div></div>
       </section>
 
@@ -201,8 +201,9 @@ function renderReports(){
   const list=$('reportsList');list.innerHTML='';
   const query=$('reportSearch').value.trim().toLowerCase(),filter=$('reportFilter').value;
   const entries=Object.entries(dataCache.reports||{}).sort((a,b)=>(b[1]?.createdAt||0)-(a[1]?.createdAt||0)).filter(([id,r])=>{
-    const matches=[id,r.reporterName,r.targetName,r.reporterUid,r.targetUid,r.roomId,r.reason,r.details].join(' ').toLowerCase().includes(query);
-    return matches&&(filter==='all'||(filter==='pending'?r.status!=='completed':r.status==='completed'));
+    const matches=[id,r.reportType,r.problemCategory,r.subject,r.reporterName,r.targetName,r.reporterUid,r.targetUid,r.roomId,r.reason,r.details].join(' ').toLowerCase().includes(query);
+    const isUserProblem=r.reportType==='user_problem'||r.reason==='user_problem';
+    return matches&&(filter==='all'||(filter==='pending'?r.status!=='completed':filter==='completed'?r.status==='completed':filter==='user_problems'?isUserProblem:false));
   });
   const pending=Object.values(dataCache.reports||{}).filter(r=>r?.status!=='completed').length;
   $('pendingCount').textContent=pending;$('reportSummary').textContent=pending+' pending · '+Object.keys(dataCache.reports||{}).length+' total';
@@ -210,18 +211,26 @@ function renderReports(){
   entries.forEach(([id,r])=>{
     const card=document.createElement('article');card.className='item';
     const head=document.createElement('div');head.className='item-head';
-    const title=document.createElement('strong');title.textContent=(r.reason||'Report').toUpperCase()+' · '+(r.targetName||r.targetUid||'Unknown user');
+    const isUserProblem=r.reportType==='user_problem'||r.reason==='user_problem';
+    const title=document.createElement('strong');title.textContent=isUserProblem
+      ?'USER PROBLEM · '+(r.subject||r.problemCategory||'App support')
+      :(r.reason||'Report').toUpperCase()+' · '+(r.targetName||r.targetUid||'Unknown user');
     const status=document.createElement('span');status.className='pill '+(r.status==='completed'?'done':'pending');status.textContent=r.status==='completed'?'Completed':'Pending';head.append(title,status);
-    const meta=document.createElement('div');meta.className='meta';meta.textContent='Reporter: '+(r.reporterName||r.reporterUid)+' · Target UID: '+r.targetUid+' · Room: '+(r.roomId||'global')+' · '+new Date(r.createdAt||Date.now()).toLocaleString();
-    const detail=document.createElement('div');detail.className='meta';detail.textContent=r.details||'No additional details provided.';
+    const meta=document.createElement('div');meta.className='meta';meta.textContent=isUserProblem
+      ?'Reporter: '+(r.reporterName||r.reporterUid)+' · Category: '+String(r.problemCategory||'other').replace(/_/g,' ')+' · '+new Date(r.createdAt||Date.now()).toLocaleString()
+      :'Reporter: '+(r.reporterName||r.reporterUid)+' · Target UID: '+r.targetUid+' · Room: '+(r.roomId||'global')+' · '+new Date(r.createdAt||Date.now()).toLocaleString();
+    const detail=document.createElement('div');detail.className='meta';detail.textContent=(isUserProblem?'Subject: '+(r.subject||'App problem')+' · ':'')+(r.details||'No additional details provided.');
     const actions=document.createElement('div');actions.className='item-actions';
     card.append(head,meta,detail);
     if(r.status==='completed'){
       const done=document.createElement('div');done.className='panel';done.style.margin='0';done.innerHTML='<strong style="font-size:11px">'+escapeHtml(r.decision||'Reviewed')+'</strong><p class="meta" style="margin:5px 0 0">'+escapeHtml(r.decisionNote||'No additional decision note.')+'</p><p class="meta" style="margin:5px 0 0">Action: '+escapeHtml(r.actionLabel||'Review completed')+'</p>';card.append(done);
     }else{
       const action=document.createElement('select');action.setAttribute('aria-label','Select report action');
-      [['no_action','No further action'],['warning','Record a warning']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;action.append(o);});
-      if(isAllowed('users')&&r.targetUid!==OWNER_UID){const o=document.createElement('option');o.value='suspend';o.textContent='Suspend reported account';action.append(o);}
+      const actionChoices=isUserProblem
+        ?[['support_reply','Provide support response / resolve'],['no_action','Reviewed — no further action']]
+        :[['no_action','No further action'],['warning','Record a warning']];
+      actionChoices.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;action.append(o);});
+      if(!isUserProblem&&isAllowed('users')&&r.targetUid!==OWNER_UID){const o=document.createElement('option');o.value='suspend';o.textContent='Suspend reported account';action.append(o);}
       const note=document.createElement('textarea');note.maxLength=500;note.placeholder='Decision note visible to the user (required)…';
       const submit=document.createElement('button');submit.className='btn primary';submit.textContent='Complete report';
       submit.onclick=()=>completeReport(id,r,action.value,note.value,submit);
@@ -233,8 +242,8 @@ function renderReports(){
 async function completeReport(id,report,actionType,note,button){
   const decisionNote=cleanText(note,500);if(!decisionNote){toast('Enter a decision note so the reporter can understand the outcome.');return;}
   if(actionType==='suspend'&&!isAllowed('users')){toast('Your role cannot suspend accounts.');return;}
-  const labels={no_action:'Reviewed — no account action',warning:'Warning recorded',suspend:'Reported account suspended'};
-  const updated={...report,status:'completed',decision:actionType==='no_action'?'No further action':actionType==='warning'?'Warning':'Account suspended',decisionNote,actionType,actionLabel:labels[actionType],reviewedByUid:currentUser.uid,reviewedByName:actorName,completedAt:Date.now()};
+  const labels={no_action:'Reviewed — no account action',warning:'Warning recorded',suspend:'Reported account suspended',support_reply:'ALFAChat Support response provided'};
+  const updated={...report,status:'completed',decision:actionType==='no_action'?'No further action':actionType==='warning'?'Warning':actionType==='support_reply'?'Support response':'Account suspended',decisionNote,actionType,actionLabel:labels[actionType],reviewedByUid:currentUser.uid,reviewedByName:actorName,completedAt:Date.now()};
   const updates={};updates[P+'reportCenter/'+id]=updated;updates[P+'userReports/'+report.reporterUid+'/'+id]=updated;
   if(actionType==='suspend')updates[P+'accountStatus/'+report.targetUid]={suspended:true,reason:'Account suspended after review of report '+id,updatedAt:Date.now(),updatedBy:currentUser.uid,updatedByName:actorName};
   button.disabled=true;
@@ -280,7 +289,7 @@ $('userSearch').addEventListener('input',renderUsers);
 async function loadGroups(){if(!isAllowed('groups'))return;const el=$('groupsList');el.innerHTML='<div class="empty">Loading groups…</div>';try{const snap=await db.ref(P+'roomDirectory').once('value');dataCache.groups=snap.val()||{};renderGroups();}catch(e){el.innerHTML='<div class="empty">Could not load groups: '+escapeHtml(errText(e))+'</div>';}}
 function renderGroups(){const el=$('groupsList');el.innerHTML='';const q=$('groupSearch').value.trim().toLowerCase();const entries=Object.entries(dataCache.groups||{}).filter(([id,g])=>[id,g.name,g.ownerName,g.ownerUid,g.keywords].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));if(!entries.length){el.innerHTML='<div class="empty">No groups found.</div>';return;}entries.forEach(([id,g])=>{const card=document.createElement('article');card.className='item';const head=document.createElement('div');head.className='item-head';const t=document.createElement('strong');t.textContent=g.name||id;const pill=document.createElement('span');pill.className='pill '+(g.isPrivate?'pending':'active');pill.textContent=g.isPrivate?'Private':'Public · Password protected';head.append(t,pill);const meta=document.createElement('div');meta.className='meta';meta.textContent='Owner: '+(g.ownerName||'Member')+' · UID: '+g.ownerUid+' · Keywords: '+(g.keywords||'—');const btn=document.createElement('button');btn.className='btn danger';btn.textContent='Delete group and all records';btn.onclick=()=>deleteGroup(id,g);card.append(head,meta,btn);el.append(card);});}
 $('groupSearch').addEventListener('input',renderGroups);
-async function deleteGroup(id,group){if(!isAllowed('groups'))return;if(!confirm('Permanently delete "'+group.name+'" and its messages, members, password and join proofs?'))return;const updates={};['roomDirectory','roomMessages','roomMembers','roomSecrets','roomJoinProofs','roomJoinAttempts','roomPins','messageReactions'].forEach(k=>updates[P+k+'/'+id]=null);try{await db.ref().update(updates);await audit('Deleted group',group.name||id);delete dataCache.groups[id];renderGroups();toast('Group and related records deleted.');}catch(e){toast('Group deletion failed: '+errText(e));}}
+async function deleteGroup(id,group){if(!isAllowed('groups'))return;if(!confirm('Permanently delete "'+group.name+'" and its messages, members, password and join proofs?'))return;const updates={};['roomDirectory','roomMessages','roomMembers','roomSecrets','roomJoinProofs','roomJoinAttempts','roomJoinRequests','roomPins','messageReactions'].forEach(k=>updates[P+k+'/'+id]=null);try{await db.ref().update(updates);await audit('Deleted group',group.name||id);delete dataCache.groups[id];renderGroups();toast('Group and related records deleted.');}catch(e){toast('Group deletion failed: '+errText(e));}}
 
 async function loadModerators(){if(!isOwner)return;const el=$('moderatorsList');el.innerHTML='<div class="empty">Loading moderators…</div>';try{const snap=await db.ref(P+'adminRoles').once('value');dataCache.moderators=snap.val()||{};renderModerators();}catch(e){el.innerHTML='<div class="empty">Could not load moderators: '+escapeHtml(errText(e))+'</div>';}}
 function resetModeratorForm(){editingModeratorUid=null;$('modUid').disabled=false;$('modUid').value='';$('modName').value='';$('permReports').checked=true;$('permUsers').checked=false;$('permGroups').checked=false;$('permAnnouncements').checked=false;$('moderatorFormTitle').textContent='Grant Moderator access';$('grantModBtn').textContent='Grant selected access';$('cancelModEdit').classList.add('hidden');}
