@@ -196,6 +196,93 @@
     .field textarea{width:100%;min-height:90px;resize:vertical;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:12px;outline:0}
     .field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,184,91,.1)}
     @media(max-width:460px){.message-actions{opacity:1}.message-action{padding:6px 9px}.blocked-user-row{align-items:flex-start}}
+
+    /* Message tools: search, edit, reactions and group-admin pins. */
+    .message-search-bar{display:flex;align-items:center;gap:9px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+    .message-search-bar input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-size:12px;outline:0}
+    .message-search-bar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,184,91,.1)}
+    .message-search-bar span{font-size:9px;color:var(--muted);white-space:nowrap}
+    .message-search-clear{border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--muted);padding:7px 9px;font-size:10px;font-weight:750}
+    .pinned-messages-bar{padding:9px 16px 10px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(240,184,91,.08),transparent)}
+    .pinned-bar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:10px}
+    .pinned-bar-heading strong{color:var(--accent2)}.pinned-bar-heading span{color:var(--muted);font-size:9px}
+    .pinned-message-list{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px}
+    .pinned-chip{flex:0 0 auto;max-width:230px;border:1px solid rgba(240,184,91,.24);border-radius:10px;background:var(--panel2);color:var(--text);padding:7px 10px;text-align:left;font-size:10px}
+    .pinned-chip b{display:block;color:var(--accent2);font-size:9px;margin-bottom:3px}
+    .pinned-chip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px}
+    .message.pinned{border-color:rgba(240,184,91,.42);box-shadow:0 0 0 1px rgba(240,184,91,.08)}
+    .message-edited{font-size:8px;color:var(--muted);font-style:italic;margin-left:4px}
+    .message-actions{align-items:center}
+    .message-action.edit{color:var(--accent2)}.message-action.pin{color:var(--accent2)}
+    .message-delete{padding:5px 7px;border:1px solid rgba(239,107,115,.18);border-radius:8px}
+    .reaction-strip{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;padding-top:7px;border-top:1px solid var(--line)}
+    .reaction-button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--muted);padding:5px 8px;font-size:11px;line-height:1}
+    .reaction-button.active{border-color:rgba(240,184,91,.55);background:rgba(240,184,91,.12);color:var(--accent2)}
+    .reaction-button small{font-size:9px;color:inherit}
+    .visited-room-card{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);min-width:0}
+    .visited-room-card .visited-room-item{border:0;background:transparent;padding:3px 2px}
+    .visited-pins{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
+    .visited-pins-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9px;color:var(--muted)}
+    .visited-pin-row{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 8px;border-radius:9px;background:var(--panel)}
+    .visited-pin-text{flex:1;min-width:0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+    .visited-pin-row button{flex:0 0 auto;border:1px solid rgba(239,107,115,.24);border-radius:8px;background:rgba(239,107,115,.08);color:var(--danger);padding:5px 7px;font-size:9px;font-weight:750}
+    .visited-pin-empty{font-size:9px;color:var(--muted)}
+    .message.flash-target{animation:messageFlash 1.5s ease}
+    @keyframes messageFlash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px rgba(240,184,91,.45)}}
+    @media(max-width:850px){
+      .message-search-bar{padding:7px 10px;gap:6px}
+      .message-search-bar input{font-size:16px;padding:8px 9px}
+      .message-search-bar span{display:none}
+      .message-search-clear{padding:8px 9px}
+      .pinned-messages-bar{padding:7px 10px}
+      .pinned-message-list{gap:6px}
+      .pinned-chip{max-width:190px;padding:7px 8px}
+      .pinned-chip span{max-width:165px}
+      .messages{padding:10px;gap:9px}
+      .message{max-width:min(94%,520px);padding:10px 11px}
+      .message-actions{opacity:1;gap:5px}
+      .message-action{font-size:10px;padding:6px 8px}
+      .reaction-button{min-height:30px;padding:6px 9px}
+      .composer-wrap{padding:8px 10px calc(9px + env(safe-area-inset-bottom))}
+      .composer textarea{min-height:44px;max-height:116px;font-size:16px}
+      .send{min-width:70px;min-height:44px}
+      .visited-room-card{padding:9px}
+    }
+    @media(max-width:520px){
+      .message-search-bar input{min-width:0}
+      .message-search-clear{font-size:9px}
+      .top-actions{gap:6px}
+      .top-actions button{min-height:34px}
+      .message{max-width:96%}
+      .message-head{gap:6px;flex-wrap:wrap}
+      .message-head b{font-size:11px}
+      .message-text{font-size:14px;line-height:1.5}
+      .composer-tools .tool-btn{font-size:10px}
+      .visited-pin-row{align-items:flex-start}
+      .visited-pin-text{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    }
+
+
+    @media(max-width:850px){
+      html,body{overscroll-behavior:none}
+      .shell{grid-template-rows:auto minmax(0,1fr) 68px}
+      .workspace{min-height:0;min-width:0}
+      .topbar{flex:0 0 auto}
+      .message-search-bar{flex:0 0 auto}
+      .pinned-messages-bar{flex:0 0 auto;max-width:100%;overflow:hidden}
+      .messages{flex:1 1 auto;min-height:0}
+      .composer-wrap{flex:0 0 auto;position:relative;z-index:2;background:var(--panel)}
+      .mobile-bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom));height:calc(68px + env(safe-area-inset-bottom))}
+    }
+    @media(max-width:520px){
+      .brand strong{font-size:16px}
+      .brand small{letter-spacing:1.5px}
+      .status-pill{padding:6px 8px}
+      .composer{align-items:stretch}
+      .send{align-self:flex-end}
+      .space-header{flex-wrap:wrap}
+    }
+
   </style>
 </head>
 <body data-theme="dark">
@@ -211,6 +298,8 @@
     </aside>
     <main class="workspace" id="workspace">
       <header class="topbar"><div class="room-heading"><h1 id="currentTitle">World chat</h1><p id="currentSubtitle">Messages visible to verified ALFAChat members</p></div><div class="top-actions"><span class="status-pill">● Secure session</span><button class="secondary hidden" id="membersBtn">Members</button><button class="danger hidden" id="clearRoomBtn" title="Delete this group permanently">Delete group</button></div></header>
+      <div class="message-search-bar" id="messageSearchBar"><input id="messageSearchInput" type="search" maxlength="100" placeholder="Search recent messages in this chat…" aria-label="Search recent messages"><span id="messageSearchCount">Latest 100 messages</span><button type="button" class="message-search-clear" id="clearMessageSearchBtn">Clear</button></div>
+      <section class="pinned-messages-bar hidden" id="pinnedMessagesBar" aria-label="Pinned group messages"><div class="pinned-bar-heading"><strong>📌 Pinned messages</strong><span id="pinnedCountLabel">0/5</span></div><div class="pinned-message-list" id="pinnedMessagesList"></div></section>
       <section class="messages" id="messages"><div class="empty-state"><div class="empty-icon">✦</div><b>Welcome to ALFAChat</b><p>Your verified account is ready. Start a conversation or open a room.</p></div></section>
       <div class="composer-wrap"><div class="composer-tools"><button class="tool-btn" id="attachBtn">＋ Attachment</button><input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx"></div><div class="composer"><textarea id="messageInput" rows="1" maxlength="3000" placeholder="Write a message…"></textarea><button class="primary send" id="sendBtn">Send ↑</button></div><div class="notice">Keep attachments under 250 KB. Large media hosting is not configured in this project.</div></div>
     </main>
@@ -380,6 +469,17 @@
   <!-- Members -->
   <div class="overlay hidden" id="membersOverlay"><section class="dialog"><div class="row"><h2 style="flex:1">Room members</h2><button class="icon-btn" id="closeMembersBtn">✕</button></div><div id="membersList"></div></section></div>
   
+  <!-- Edit own text message -->
+  <div class="overlay hidden" id="editMessageOverlay">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="editMessageHeading">
+      <div class="row"><h2 id="editMessageHeading" style="flex:1">Edit message</h2><button class="icon-btn" id="closeEditMessageBtn" type="button" aria-label="Close edit dialog">✕</button></div>
+      <p class="dialog-sub">You can edit your own text messages. The edited label will be visible to group members.</p>
+      <div class="field"><label for="editMessageInput">Message text</label><textarea id="editMessageInput" maxlength="3000" rows="5" placeholder="Update your message…"></textarea></div>
+      <div class="row"><button class="primary" id="saveMessageEditBtn" type="button">Save changes</button><button class="secondary" id="cancelMessageEditBtn" type="button">Cancel</button></div>
+      <div class="error-text" id="editMessageError" role="status"></div>
+    </section>
+  </div>
+
   <!-- Report member -->
   <div class="overlay hidden" id="reportOverlay">
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="reportHeading">
@@ -418,9 +518,18 @@
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
   const $ = id => document.getElementById(id);
-  const paths = { profiles:'v1/profiles', publicProfiles:'v1/publicProfiles', blocks:'v1/blocks', reports:'v1/reportCenter', userReports:'v1/userReports', accountStatus:'v1/accountStatus', announcements:'v1/announcements', platformSettings:'v1/platformSettings', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence' };
-  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, roomDirectoryRef = null, presenceConnectionRef = null, publicProfilesRef = null, blocksRef = null, myReportsRef = null, announcementsRef = null, accountStatusRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false, publicNames = {}, blockedUsers = {}, activeMessageRows = [], pendingReport = null;
+  const paths = { profiles:'v1/profiles', publicProfiles:'v1/publicProfiles', blocks:'v1/blocks', reports:'v1/reportCenter', userReports:'v1/userReports', accountStatus:'v1/accountStatus', announcements:'v1/announcements', platformSettings:'v1/platformSettings', global:'v1/globalMessages', directory:'v1/roomDirectory', members:'v1/roomMembers', roomMessages:'v1/roomMessages', secrets:'v1/roomSecrets', joinProofs:'v1/roomJoinProofs', joinAttempts:'v1/roomJoinAttempts', presence:'v1/presence', reactions:'v1/messageReactions', pins:'v1/roomPins' };
+  let currentUser = null, profile = null, currentRoom = 'global', roomDirectory = {}, pendingJoinRoomId = null, messageRef = null, membersRef = null, reactionsRef = null, pinsRef = null, roomDirectoryRef = null, presenceConnectionRef = null, publicProfilesRef = null, blocksRef = null, myReportsRef = null, announcementsRef = null, accountStatusRef = null, toastTimer = null, activeAuthMode = 'login', knownMessageIds = new Set(), initialMessagesLoaded = false, publicNames = {}, blockedUsers = {}, activeMessageRows = [], pendingReport = null, currentReactions = {}, currentPins = {}, messageSearchQuery = '', editingMessageId = null, visitedRenderToken = 0;
   const maxFileBytes = 250 * 1024;
+  const PIN_SLOT_KEYS = ['slot1','slot2','slot3','slot4','slot5'];
+  function normalizeRoomPins(raw){
+    const mapped={};
+    Object.entries(raw||{}).forEach(([slotOrLegacyKey,pin])=>{
+      if(!pin||typeof pin!=='object'||typeof pin.messageId!=='string'||!pin.messageId)return;
+      mapped[pin.messageId]={...pin,_slot:slotOrLegacyKey};
+    });
+    return mapped;
+  }
 
   function toast(message){ $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3300); }
   function setError(id,message){ $(id).textContent = message || ''; }
@@ -536,6 +645,8 @@
   function cleanupListeners(){
     if(messageRef){messageRef.off();messageRef=null;}
     if(membersRef){membersRef.off();membersRef=null;}
+    if(reactionsRef){reactionsRef.off();reactionsRef=null;}
+    if(pinsRef){pinsRef.off();pinsRef=null;}
     if(roomDirectoryRef){roomDirectoryRef.off();roomDirectoryRef=null;}
     if(presenceConnectionRef){presenceConnectionRef.off();presenceConnectionRef=null;}
     if(publicProfilesRef){publicProfilesRef.off();publicProfilesRef=null;}
@@ -543,7 +654,7 @@
     if(myReportsRef){myReportsRef.off();myReportsRef=null;}
     if(announcementsRef){announcementsRef.off();announcementsRef=null;}
     if(accountStatusRef){accountStatusRef.off();accountStatusRef=null;}
-    knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];publicNames={};blockedUsers={};
+    knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];publicNames={};blockedUsers={};currentReactions={};currentPins={};
   }
   function listenPublicProfiles(){
     if(publicProfilesRef)publicProfilesRef.off();
@@ -664,6 +775,7 @@
   }
   function renderVisitedRooms(){
     const list=$('visitedRoomsList');if(!list)return;
+    const renderId=++visitedRenderToken;
     list.innerHTML='';
     const ids=readVisitedRoomIds().filter(id=>!!roomDirectory[id]);
     if(!ids.length){
@@ -673,6 +785,7 @@
     }
     ids.forEach(id=>{
       const room=roomDirectory[id];if(!room)return;
+      const card=document.createElement('article');card.className='visited-room-card';
       const button=document.createElement('button');button.type='button';button.className='visited-room-item';
       const icon=document.createElement('span');icon.className='visited-room-icon';icon.textContent=room.isPrivate?'🔒':'#';
       const meta=document.createElement('span');meta.className='visited-room-meta';
@@ -681,9 +794,43 @@
       meta.append(title,detail);
       const arrow=document.createElement('span');arrow.className='visited-room-arrow';arrow.textContent='›';
       button.append(icon,meta,arrow);
-      button.addEventListener('click',()=>{switchMobileTab('chat');joinRoom(id);});
-      list.append(button);
+      button.addEventListener('click',()=>{showChatWorkspace();joinRoom(id);});
+      const pinsWrap=document.createElement('div');pinsWrap.className='visited-pins';
+      const pinsHeading=document.createElement('div');pinsHeading.className='visited-pins-heading';
+      const pinsTitle=document.createElement('strong');pinsTitle.textContent='📌 Pinned messages';
+      const pinsCount=document.createElement('span');pinsCount.textContent='Loading · max 5';
+      pinsHeading.append(pinsTitle,pinsCount);pinsWrap.append(pinsHeading);
+      const pinsBody=document.createElement('div');pinsBody.className='visited-pin-list';pinsWrap.append(pinsBody);
+      card.append(button,pinsWrap);list.append(card);
+      db.ref(paths.pins+'/'+id).once('value').then(snap=>{
+        if(renderId!==visitedRenderToken||!card.isConnected)return;
+        const pins=normalizeRoomPins(snap.val()||{});const entries=Object.entries(pins).sort((a,b)=>(b[1]?.pinnedAt||0)-(a[1]?.pinnedAt||0));
+        pinsCount.textContent=entries.length+'/5 pins';pinsBody.innerHTML='';
+        if(!entries.length){const empty=document.createElement('div');empty.className='visited-pin-empty';empty.textContent=room.ownerUid===currentUser.uid?'No pinned messages. You can pin up to 5 messages from this group.':'No pinned messages in this group.';pinsBody.append(empty);return;}
+        entries.forEach(([messageId,pin])=>{
+          const row=document.createElement('div');row.className='visited-pin-row';
+          const text=document.createElement('div');text.className='visited-pin-text';
+          text.textContent=(pin.senderName||'Member')+': '+(pin.messagePreview||'Pinned message');
+          row.append(text);
+          if(room.ownerUid===currentUser.uid){
+            const unpin=document.createElement('button');unpin.type='button';unpin.textContent='Unpin';
+            unpin.addEventListener('click',async()=>{unpin.disabled=true;try{await db.ref(paths.pins+'/'+id+'/'+(pin._slot||messageId)).remove();toast('Pinned message removed. Pin space is available again.');renderVisitedRooms();}catch(error){toast('Could not unpin message: '+friendlyError(error));unpin.disabled=false;}});
+            row.append(unpin);
+          }
+          pinsBody.append(row);
+        });
+      }).catch(error=>{
+        if(renderId!==visitedRenderToken||!card.isConnected)return;
+        pinsCount.textContent='Unavailable';const note=document.createElement('div');note.className='visited-pin-empty';note.textContent='Join this group again to view its pinned messages.';pinsBody.append(note);
+      });
     });
+  }
+  function showChatWorkspace(){
+    if(window.matchMedia('(max-width: 850px)').matches){switchMobileTab('chat');return;}
+    $('workspace').classList.remove('desktop-tab-hidden','mobile-tab-hidden');
+    $('mySpaceView').hidden=true;$('mySpaceView').classList.remove('desktop-active');
+    $('worldNav').classList.add('active');$('roomsNav').classList.remove('active');$('mySpaceNav').classList.remove('active');
+    $('sidebar').classList.remove('mobile-open');
   }
   function switchMobileTab(tab){
     if(!window.matchMedia('(max-width: 850px)').matches)return;
@@ -699,11 +846,63 @@
     $('sidebar').classList.remove('mobile-open');
     if(showSpace)renderVisitedRooms();
   }
-  function stopRoomListeners(){if(messageRef){messageRef.off();messageRef=null;}if(membersRef){membersRef.off();membersRef=null;}}
-  function openGlobalChat(){stopRoomListeners();currentRoom='global';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';$('membersBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');loadMessages(db.ref(paths.global));renderRooms();}
+  function stopRoomListeners(){
+    if(messageRef){messageRef.off();messageRef=null;}
+    if(membersRef){membersRef.off();membersRef=null;}
+    if(reactionsRef){reactionsRef.off();reactionsRef=null;}
+    if(pinsRef){pinsRef.off();pinsRef=null;}
+    currentReactions={};currentPins={};renderPinnedMessagesBar();
+  }
+  function openGlobalChat(){
+    stopRoomListeners();currentRoom='global';messageSearchQuery='';if($('messageSearchInput'))$('messageSearchInput').value='';$('currentTitle').textContent='World chat';$('currentSubtitle').textContent='Messages for verified ALFAChat members';
+    $('membersBtn').classList.add('hidden');$('clearRoomBtn').classList.add('hidden');
+    $('pinnedMessagesBar').classList.add('hidden');
+    loadMessages(db.ref(paths.global));renderRooms();
+  }
+  function listenRoomPins(id,room){
+    if(pinsRef)pinsRef.off();
+    currentPins={};
+    pinsRef=db.ref(paths.pins+'/'+id);
+    pinsRef.on('value',snap=>{
+      if(currentRoom!==id)return;
+      currentPins=normalizeRoomPins(snap.val()||{});
+      renderPinnedMessagesBar();renderCurrentMessages();
+      if(room.ownerUid===currentUser.uid)renderVisitedRooms();
+    },error=>{if(currentRoom===id)toast('Pinned messages could not be loaded: '+friendlyError(error));});
+  }
+  function renderPinnedMessagesBar(){
+    const bar=$('pinnedMessagesBar'),list=$('pinnedMessagesList');if(!bar||!list)return;
+    list.innerHTML='';
+    if(currentRoom==='global'){bar.classList.add('hidden');return;}
+    const entries=Object.entries(currentPins||{}).sort((a,b)=>(b[1]?.pinnedAt||0)-(a[1]?.pinnedAt||0));
+    $('pinnedCountLabel').textContent=entries.length+'/5';
+    bar.classList.toggle('hidden',!entries.length);
+    entries.forEach(([messageId,pin])=>{
+      const chip=document.createElement('button');chip.type='button';chip.className='pinned-chip';
+      const owner=document.createElement('b');owner.textContent=pin.senderName||'Pinned message';
+      const preview=document.createElement('span');preview.textContent=pin.messagePreview||'Open pinned message';
+      chip.append(owner,preview);
+      chip.addEventListener('click',()=>scrollToMessage(messageId));
+      list.append(chip);
+    });
+  }
+  async function scrollToMessage(id){
+    let node=Array.from($('messages').querySelectorAll('.message')).find(el=>el.dataset.messageId===id);
+    if(!node){
+      try{
+        const snap=await activeMessageRef().child(id).once('value');const data=snap.val();
+        if(!data){toast('This pinned message is no longer available.');return;}
+        if(!activeMessageRows.some(row=>row.id===id))activeMessageRows.push({id,data});
+        messageSearchQuery='';$('messageSearchInput').value='';renderCurrentMessages();
+        node=Array.from($('messages').querySelectorAll('.message')).find(el=>el.dataset.messageId===id);
+      }catch(error){toast('Could not open pinned message: '+friendlyError(error));return;}
+    }
+    if(node){node.scrollIntoView({behavior:'smooth',block:'center'});node.classList.add('flash-target');setTimeout(()=>node.classList.remove('flash-target'),1600);}
+  }
   function loadMessages(ref){
     if(messageRef)messageRef.off();
-    knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];
+    if(reactionsRef)reactionsRef.off();
+    currentReactions={};knownMessageIds=new Set();initialMessagesLoaded=false;activeMessageRows=[];
     const box=$('messages');box.innerHTML='<div class="empty-state"><div class="empty-icon">✦</div><b>Loading messages…</b></div>';
     messageRef=ref.limitToLast(100);
     messageRef.on('value',snap=>{
@@ -714,18 +913,26 @@
         if(initialMessagesLoaded&&!knownMessageIds.has(child.key)&&data?.uid!==currentUser.uid&&!isBlocked(data?.uid))notifyIncoming(data);
       });
       knownMessageIds=freshIds;initialMessagesLoaded=true;renderCurrentMessages();
-      box.scrollTop=box.scrollHeight;
+      if(!messageSearchQuery)box.scrollTop=box.scrollHeight;
     },error=>toast('Could not load messages: '+friendlyError(error)));
+    const scope=currentRoom==='global'?'global':currentRoom;
+    reactionsRef=db.ref(paths.reactions+'/'+scope);
+    reactionsRef.on('value',snap=>{if(scope===(currentRoom==='global'?'global':currentRoom)){currentReactions=snap.val()||{};renderCurrentMessages();}},error=>toast('Reactions could not be loaded: '+friendlyError(error)));
   }
   function renderCurrentMessages(){
     const box=$('messages');if(!box||!currentUser)return;
     box.innerHTML='';
-    const visible=activeMessageRows.filter(row=>row?.data&&!isBlocked(row.data.uid));
+    const allVisible=activeMessageRows.filter(row=>row?.data&&!isBlocked(row.data.uid));
+    const q=messageSearchQuery.trim().toLowerCase();
+    const visible=q?allVisible.filter(row=>{
+      const d=row.data;return [displayNameFor(d.uid,d.displayName||'Member'),d.text,d.fileName,d.kind].join(' ').toLowerCase().includes(q);
+    }):allVisible;
+    $('messageSearchCount').textContent=q?(visible.length+' match'+(visible.length===1?'':'es')):'Latest '+allVisible.length+' messages';
     if(!visible.length){
       const empty=document.createElement('div');empty.className='empty-state';
       const icon=document.createElement('div');icon.className='empty-icon';icon.textContent='✦';
-      const title=document.createElement('b');title.textContent=activeMessageRows.length?'Messages from blocked members are hidden':'No messages yet';
-      const detail=document.createElement('p');detail.textContent=activeMessageRows.length?'Manage blocked accounts in Account Settings.':'Start the conversation.';
+      const title=document.createElement('b');title.textContent=q?'No messages match your search':(activeMessageRows.length?'Messages from blocked members are hidden':'No messages yet');
+      const detail=document.createElement('p');detail.textContent=q?'Try another keyword or clear the search.':(activeMessageRows.length?'Manage blocked accounts in Account Settings.':'Start the conversation.');
       empty.append(icon,title,detail);box.append(empty);return;
     }
     visible.forEach(row=>renderMessage(row.id,row.data));
@@ -733,23 +940,13 @@
   function notifyIncoming(data){if(!profile?.settings?.notifications||document.visibilityState==='visible'||!('Notification'in window)||Notification.permission!=='granted'||isBlocked(data?.uid))return;const body=data?.text?String(data.text).slice(0,120):'Sent an attachment';try{const notification=new Notification('ALFAChat · '+displayNameFor(data?.uid,data.displayName||'New message'),{body,tag:'alfachat-message'});notification.onclick=()=>{window.focus();notification.close();};}catch(_){/* Browser notifications are optional. */}}
   function renderMessage(id,data){
     if(!data||isBlocked(data.uid))return;
-    const box=$('messages');const item=document.createElement('article');item.className='message'+(data.uid===currentUser.uid?' mine':'');item.dataset.messageId=id;
+    const box=$('messages');const item=document.createElement('article');item.className='message'+(data.uid===currentUser.uid?' mine':'')+(currentPins?.[id]?' pinned':'');item.dataset.messageId=id;
     const head=document.createElement('div');head.className='message-head';
     const name=document.createElement('b');name.textContent=displayNameFor(data.uid,data.displayName||'Member');
     const time=document.createElement('time');time.textContent=new Date(data.createdAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     head.append(name,time);
-    if(data.uid===currentUser.uid){
-      const del=document.createElement('button');del.className='message-delete';del.textContent='Delete';del.addEventListener('click',()=>deleteMessage(id));head.append(del);
-    }
+    if(data.editedAt){const edited=document.createElement('span');edited.className='message-edited';edited.textContent='edited';head.append(edited);}
     item.append(head);
-    if(data.uid!==currentUser.uid){
-      const actions=document.createElement('div');actions.className='message-actions';
-      const report=document.createElement('button');report.type='button';report.className='message-action report';report.textContent='Report';report.setAttribute('aria-label','Report '+displayNameFor(data.uid,'member'));
-      report.addEventListener('click',()=>openReportDialog(data.uid,id,displayNameFor(data.uid,data.displayName||'member')));
-      const block=document.createElement('button');block.type='button';block.className='message-action block';block.textContent='Block';block.setAttribute('aria-label','Block '+displayNameFor(data.uid,'member'));
-      block.addEventListener('click',()=>blockMember(data.uid,displayNameFor(data.uid,data.displayName||'member')));
-      actions.append(report,block);item.append(actions);
-    }
     if(data.text){const text=document.createElement('div');text.className='message-text';text.textContent=data.text;item.append(text);}
     if(data.fileData){
       const wrap=document.createElement('div');wrap.className='attachment';
@@ -759,7 +956,80 @@
       else{const a=document.createElement('a');a.className='file-link';a.href=data.fileData;a.download=data.fileName||'attachment';a.textContent='Download '+(data.fileName||'attachment');wrap.append(a);}
       item.append(wrap);
     }
-    box.append(item);
+    const actions=document.createElement('div');actions.className='message-actions';
+    if(data.uid===currentUser.uid){
+      if(data.kind==='text'&&typeof data.text==='string'){
+        const edit=document.createElement('button');edit.type='button';edit.className='message-action edit';edit.textContent='Edit';edit.addEventListener('click',()=>openEditMessage(id,data));actions.append(edit);
+      }
+      const del=document.createElement('button');del.type='button';del.className='message-action block';del.textContent='Delete';del.addEventListener('click',()=>deleteMessage(id));actions.append(del);
+    }else{
+      const report=document.createElement('button');report.type='button';report.className='message-action report';report.textContent='Report';report.setAttribute('aria-label','Report '+displayNameFor(data.uid,'member'));
+      report.addEventListener('click',()=>openReportDialog(data.uid,id,displayNameFor(data.uid,data.displayName||'member')));
+      const block=document.createElement('button');block.type='button';block.className='message-action block';block.textContent='Block';block.setAttribute('aria-label','Block '+displayNameFor(data.uid,'member'));
+      block.addEventListener('click',()=>blockMember(data.uid,displayNameFor(data.uid,data.displayName||'member')));
+      actions.append(report,block);
+    }
+    const room=currentRoom==='global'?null:roomDirectory[currentRoom];
+    if(room&&room.ownerUid===currentUser.uid){
+      const pin=document.createElement('button');pin.type='button';pin.className='message-action pin';pin.textContent=currentPins?.[id]?'Unpin':'Pin';
+      pin.addEventListener('click',()=>togglePinMessage(id,data));actions.append(pin);
+    }
+    if(actions.childElementCount)item.append(actions);
+    const reactionRow=document.createElement('div');reactionRow.className='reaction-strip';
+    const ownReactions=currentReactions?.[id]||{};
+    ['👍','❤️','😂','😮'].forEach(emoji=>{
+      const users=Object.entries(ownReactions).filter(([,value])=>value===emoji);
+      const active=ownReactions[currentUser.uid]===emoji;
+      const button=document.createElement('button');button.type='button';button.className='reaction-button'+(active?' active':'');button.setAttribute('aria-label','React '+emoji);
+      const glyph=document.createElement('span');glyph.textContent=emoji;
+      const count=document.createElement('small');count.textContent=String(users.length);
+      button.append(glyph,count);button.addEventListener('click',()=>toggleReaction(id,emoji));reactionRow.append(button);
+    });
+    item.append(reactionRow);box.append(item);
+  }
+  async function toggleReaction(messageId,emoji){
+    if(!currentUser||!['👍','❤️','😂','😮'].includes(emoji))return;
+    const scope=currentRoom==='global'?'global':currentRoom;
+    const ref=db.ref(paths.reactions+'/'+scope+'/'+messageId+'/'+currentUser.uid);
+    try{
+      const current=currentReactions?.[messageId]?.[currentUser.uid];
+      if(current===emoji)await ref.remove();else await ref.set(emoji);
+    }catch(error){toast('Could not save reaction: '+friendlyError(error));}
+  }
+  async function togglePinMessage(messageId,data){
+    const room=roomDirectory[currentRoom];if(currentRoom==='global'||!room||room.ownerUid!==currentUser.uid){toast('Only this group’s admin can pin messages.');return;}
+    try{
+      const existing=currentPins?.[messageId];
+      if(existing){
+        const existingSlot=existing._slot||messageId;
+        await db.ref(paths.pins+'/'+currentRoom+'/'+existingSlot).remove();
+        toast('Message unpinned.');return;
+      }
+      const count=Object.keys(currentPins||{}).length;
+      if(count>=5){toast('This group already has 5 pinned messages. Unpin one from My Space → Visited Rooms to free a slot.');return;}
+      const occupied=new Set(Object.values(currentPins||{}).map(pin=>pin?._slot).filter(slot=>PIN_SLOT_KEYS.includes(slot)));
+      const availableSlot=PIN_SLOT_KEYS.find(slot=>!occupied.has(slot));
+      if(!availableSlot){toast('All 5 pin slots are occupied. Unpin one from Visited Rooms first.');return;}
+      const preview=String(data.text||('Shared '+(data.kind||'attachment'))).slice(0,180);
+      await db.ref(paths.pins+'/'+currentRoom+'/'+availableSlot).set({messageId,senderUid:String(data.uid||'').slice(0,128),senderName:displayNameFor(data.uid,data.displayName||'Member').slice(0,32),messagePreview:preview,pinnedByUid:currentUser.uid,pinnedAt:firebase.database.ServerValue.TIMESTAMP});
+      toast('Message pinned. '+(count+1)+'/5 pins used in this group.');
+    }catch(error){toast('Pin action failed: '+friendlyError(error));}
+  }
+  function openEditMessage(id,data){
+    if(data?.uid!==currentUser?.uid||data?.kind!=='text')return;
+    editingMessageId=id;$('editMessageInput').value=String(data.text||'');setError('editMessageError','');$('editMessageOverlay').classList.remove('hidden');$('editMessageInput').focus();
+  }
+  function closeEditMessage(){editingMessageId=null;$('editMessageOverlay').classList.add('hidden');$('editMessageInput').value='';setError('editMessageError','');}
+  async function saveMessageEdit(){
+    if(!editingMessageId||!currentUser)return;
+    const text=$('editMessageInput').value.trim();if(!text){setError('editMessageError','Message cannot be empty.');return;}
+    if(text.length>3000){setError('editMessageError','Message is too long.');return;}
+    const row=activeMessageRows.find(item=>item.id===editingMessageId);
+    if(!row||row.data.uid!==currentUser.uid||row.data.kind!=='text'){setError('editMessageError','This message can no longer be edited.');return;}
+    const button=$('saveMessageEditBtn');button.disabled=true;
+    try{await activeMessageRef().child(editingMessageId).update({text,editedAt:firebase.database.ServerValue.TIMESTAMP});closeEditMessage();toast('Message updated.');}
+    catch(error){setError('editMessageError','Could not update message: '+friendlyError(error));}
+    finally{button.disabled=false;}
   }
   async function blockMember(uid,name){
     if(!currentUser||!uid||uid===currentUser.uid)return;
@@ -811,6 +1081,8 @@
   async function sendPayload(payload){if(!currentUser||!currentUser.emailVerified){toast('Verify your email before chatting.');return;}const ref=activeMessageRef();const record={uid:currentUser.uid,displayName:profile.displayName||currentUser.displayName||'Member',createdAt:firebase.database.ServerValue.TIMESTAMP,...payload};await ref.push(record);}
   async function sendText(){const input=$('messageInput');const text=input.value.trim();if(!text)return;input.disabled=true;$('sendBtn').disabled=true;try{await sendPayload({kind:'text',text});input.value='';input.style.height='auto';}catch(error){toast('Message not sent: '+friendlyError(error));}finally{input.disabled=false;$('sendBtn').disabled=false;input.focus();}}
   $('sendBtn').addEventListener('click',sendText);$('messageInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText();}});$('messageInput').addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,130)+'px';});
+  $('messageSearchInput').addEventListener('input',event=>{messageSearchQuery=event.target.value.slice(0,100);renderCurrentMessages();});$('clearMessageSearchBtn').addEventListener('click',()=>{$('messageSearchInput').value='';messageSearchQuery='';renderCurrentMessages();});
+  $('closeEditMessageBtn').addEventListener('click',closeEditMessage);$('cancelMessageEditBtn').addEventListener('click',closeEditMessage);$('saveMessageEditBtn').addEventListener('click',saveMessageEdit);$('editMessageInput').addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')saveMessageEdit();});
   $('attachBtn').addEventListener('click',()=>$('fileInput').click());
   $('fileInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(file.size>maxFileBytes){toast('This Spark build supports attachments up to 250 KB.');return;}const mime=(file.type||'').toLowerCase().split(';')[0];const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/ogg','audio/mpeg','audio/mp3','audio/wav','audio/webm','audio/ogg','audio/mp4','application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']);if(!allowed.has(mime)){toast('This file type is not supported in the Spark build.');return;}const kind=mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':mime.startsWith('audio/')?'audio':'document';const reader=new FileReader();reader.onload=async()=>{try{await sendPayload({kind,fileData:String(reader.result),fileName:file.name.slice(0,120),mimeType:mime});toast('Attachment sent.');}catch(error){toast('Attachment failed: '+friendlyError(error));}};reader.onerror=()=>toast('Could not read this file.');reader.readAsDataURL(file);});
   function toBase64(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary);}
@@ -900,13 +1172,13 @@
     }finally{button.disabled=false;}
   }
   async function enterRoom(id,room){
-    stopRoomListeners();currentRoom=id;rememberVisitedRoom(id);switchMobileTab('chat');
+    stopRoomListeners();currentRoom=id;messageSearchQuery='';if($('messageSearchInput'))$('messageSearchInput').value='';showChatWorkspace();rememberVisitedRoom(id);
     $('currentTitle').textContent=room.name||id;
     $('currentSubtitle').textContent=(room.isPrivate?'Private group':'Password-protected group')+' · Admin: '+(room.ownerName||'Member');
     $('membersBtn').classList.remove('hidden');
     $('clearRoomBtn').classList.toggle('hidden',room.ownerUid!==currentUser.uid);
     loadMessages(db.ref(paths.roomMessages+'/'+id));
-    listenMembers(id,room);renderRooms();
+    listenMembers(id,room);listenRoomPins(id,room);renderPinnedMessagesBar();renderRooms();
   }
   function listenMembers(id,room){
     const ref=db.ref(paths.members+'/'+id);membersRef=ref;
@@ -956,6 +1228,8 @@
       updates[paths.joinProofs+'/'+id]=null;
       updates[paths.joinAttempts+'/'+id]=null;
       updates[paths.secrets+'/'+id]=null;
+      updates[paths.pins+'/'+id]=null;
+      updates[paths.reactions+'/'+id]=null;
       updates[paths.directory+'/'+id]=null;
       await db.ref().update(updates);
       delete roomDirectory[id];openGlobalChat();
@@ -970,7 +1244,7 @@
   $('cancelJoinRoom').addEventListener('click',()=>{$('joinRoomOverlay').classList.add('hidden');pendingJoinRoomId=null;$('joinRoomPassword').value='';});
   $('joinRoomPassword').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submitJoinRoom();}});
   $('roomSearchInput').addEventListener('input',renderRooms);
-  async function deleteMessage(id){if(!confirm('Delete this message?'))return;try{await activeMessageRef().child(id).remove();}catch(error){toast('Delete failed: '+friendlyError(error));}}
+  async function deleteMessage(id){const row=activeMessageRows.find(item=>item.id===id);if(!row||row.data.uid!==currentUser.uid){toast('You can only delete your own messages.');return;}if(!confirm('Delete this message?'))return;try{await activeMessageRef().child(id).remove();toast('Message deleted.');}catch(error){toast('Delete failed: '+friendlyError(error));}}
 
   $('worldNav').addEventListener('click',()=>{openGlobalChat();$('worldNav').classList.add('active');$('roomsNav').classList.remove('active');$('mySpaceNav').classList.remove('active');$('workspace').classList.remove('desktop-tab-hidden');$('mySpaceView').classList.remove('desktop-active');$('mySpaceView').hidden=true;$('sidebar').classList.remove('mobile-open');switchMobileTab('chat');});$('roomsNav').addEventListener('click',()=>{$('roomsNav').classList.add('active');$('worldNav').classList.remove('active');$('mySpaceNav').classList.remove('active');$('workspace').classList.remove('desktop-tab-hidden','mobile-tab-hidden');$('mySpaceView').classList.remove('desktop-active');$('mySpaceView').hidden=true;$('sidebar').classList.add('mobile-open');$('roomSearchInput').focus();});
   $('mySpaceNav').addEventListener('click',()=>{ $('mySpaceNav').classList.add('active');$('worldNav').classList.remove('active');$('roomsNav').classList.remove('active');if(window.matchMedia('(max-width: 850px)').matches){switchMobileTab('space');}else{$('workspace').classList.add('desktop-tab-hidden');$('mySpaceView').hidden=false;$('mySpaceView').classList.add('desktop-active');renderVisitedRooms();} });
