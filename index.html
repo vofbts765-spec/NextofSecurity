@@ -781,6 +781,81 @@ body {
   }
 }
 
+  
+    /* ALFAChat mobile menu: release the compact header height when the drawer opens. */
+    @keyframes alfaMenuDrop {
+      from { opacity: .82; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 850px) {
+      #appShell > .sidebar.mobile-open {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        align-items: stretch;
+        padding: calc(9px + env(safe-area-inset-top)) 13px calc(15px + env(safe-area-inset-bottom));
+        gap: 10px;
+        z-index: 60;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0 0 18px 18px;
+        box-shadow: 0 22px 65px rgba(0,0,0,.48);
+        background: var(--panel);
+        animation: alfaMenuDrop .18s ease-out both;
+      }
+      #appShell > .sidebar.mobile-open .brand {
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 38px;
+        height: 38px;
+        padding: 0;
+        margin: 0;
+      }
+      #appShell > .sidebar.mobile-open .user-card,
+      #appShell > .sidebar.mobile-open .side-actions,
+      #appShell > .sidebar.mobile-open .nav-list,
+      #appShell > .sidebar.mobile-open .section-label,
+      #appShell > .sidebar.mobile-open .room-search,
+      #appShell > .sidebar.mobile-open .room-list,
+      #appShell > .sidebar.mobile-open .side-footer {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+      }
+      #appShell > .sidebar.mobile-open .nav-list {
+        gap: 6px;
+      }
+      #appShell > .sidebar.mobile-open .nav-item {
+        min-height: 42px;
+      }
+      #appShell > .sidebar.mobile-open .room-search {
+        display: grid;
+      }
+      #appShell > .sidebar.mobile-open .room-list {
+        display: grid;
+        max-height: min(28dvh, 230px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #appShell > .sidebar.mobile-open .side-footer {
+        line-height: 1.5;
+      }
+      #appShell > .sidebar.mobile-open .mobile-menu {
+        flex: 0 0 34px;
+        position: relative;
+        z-index: 1;
+      }
+    }
+
   </style>
 </head>
 <body data-theme="dark">
